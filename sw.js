@@ -1,32 +1,26 @@
-/* Service Worker — cache refresh fix.
-   The application HTML and its data/storage code are not modified here. */
-const CACHE_NAME = 'time-money-v3-7-5-cache-fix1';
+/* Service Worker — versioned app shell with network-first updates and offline fallback. */
+const CACHE_NAME = 'time-money-app-v1-5-0';
 const REQUIRED_SHELL = ['./index.html', './manifest.webmanifest'];
 const OPTIONAL_ASSETS = ['./icon-192.png', './icon-512.png', './apple-touch-icon.png'];
-
 const scopedUrl = path => new URL(path, self.registration.scope).href;
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // Refresh the HTML and manifest before this worker can activate.
-    // If either required file is unavailable, installation fails safely and
-    // the previous active worker remains in control.
     await Promise.all(REQUIRED_SHELL.map(async path => {
       const url = scopedUrl(path);
       const response = await fetch(new Request(url, { cache: 'reload' }));
       if (!response.ok) throw new Error(`Required app shell fetch failed: ${url} (${response.status})`);
       await cache.put(url, response);
     }));
-    // Icons are optional: a missing icon must not block an app update.
     await Promise.all(OPTIONAL_ASSETS.map(async path => {
       const url = scopedUrl(path);
       try {
         const response = await fetch(new Request(url, { cache: 'reload' }));
         if (response.ok) await cache.put(url, response);
-      } catch (_) { /* Keep going; icons are not required for the app to run. */ }
+      } catch (_) { /* Optional icon; do not block install. */ }
     }));
-    // Do not call skipWaiting here: the app asks for consent after its backup.
+    // Wait for explicit user consent before activation.
   })());
 });
 
@@ -37,11 +31,7 @@ self.addEventListener('message', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(
-      keys
-        .filter(key => key.startsWith('time-money-') && key !== CACHE_NAME)
-        .map(key => caches.delete(key))
-    );
+    await Promise.all(keys.filter(key => key.startsWith('time-money-') && key !== CACHE_NAME).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
@@ -51,20 +41,23 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
+  // Always fetch the version marker from the server; never satisfy it from cache.
+  if (url.pathname.endsWith('/version.json')) {
+    event.respondWith(fetch(request, { cache: 'no-store' }));
+    return;
+  }
+
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       const indexUrl = scopedUrl('./index.html');
       try {
-        // Online: prefer the latest deployed HTML, not the previously cached one.
         const response = await fetch(request, { cache: 'no-store' });
         if (response && response.ok) {
           await cache.put(indexUrl, response.clone());
           return response;
         }
-      } catch (_) {
-        // Offline: fall through to the last successfully cached app shell.
-      }
+      } catch (_) { /* Offline fallback below. */ }
       return (await cache.match(indexUrl)) || Response.error();
     })());
     return;
@@ -80,8 +73,6 @@ self.addEventListener('fetch', event => {
         await cache.put(request, response.clone());
       }
       return response;
-    } catch (_) {
-      return Response.error();
-    }
+    } catch (_) { return Response.error(); }
   })());
 });
