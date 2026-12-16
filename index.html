@@ -161,19 +161,36 @@
   }
 
   .app-logo-box {
-    width: 46px;
-    height: 46px;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: #08245f;
-    border: 1px solid rgba(59, 130, 246, 0.35);
-    border-radius: 12px;
-    padding: 2px;
+    background: linear-gradient(145deg, rgba(16, 185, 129, 0.1), rgba(239, 68, 68, 0.06));
+    border: 1.5px solid rgba(16, 185, 129, 0.32);
+    border-radius: 13px;
+    padding: 5px 9px;
     flex-shrink: 0;
-    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.12s ease, border-color 0.2s ease;
   }
-  .app-logo-box img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 9px; }
+
+  .app-logo-box:active {
+    transform: scale(0.95);
+  }
+
+  .logo-motto {
+    font-size: 9.5px;
+    font-weight: 900;
+    letter-spacing: 0.2px;
+    color: #059669;
+    line-height: 1.1;
+    margin-top: 2px;
+  }
+
+  [data-theme="dark"] .logo-motto {
+    color: #34d399;
+  }
 
   .brand-text-col {
     display: flex;
@@ -1012,6 +1029,22 @@
     width: 100%;
   }
 
+  /* ჩაი და ხარჯი — თითოეული ველი მთელ ხაზზე */
+  /* ჩაის ველში დამალული სწრაფი ღილაკების ადგილი აღარ დაიკავოს */
+  #tipFieldGroup > .quick-pills[aria-hidden="true"] { display: none !important; }
+  .row-2 > #tipFieldGroup .currency-input-wrap,
+  .row-2 > #expenseFieldGroup .currency-input-wrap { min-height: 48px; }
+  .row-2 > #tipFieldGroup .currency-input-wrap input,
+  .row-2 > #expenseFieldGroup .currency-input-wrap input { min-height: 44px; }
+
+  .row-2 > #tipFieldGroup,
+  .row-2 > #expenseFieldGroup {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
 
 
   .field-group input, .field-group select, .currency-input-wrap, .time-picker-box {
@@ -1833,11 +1866,38 @@
     <button id="pwaUpdateLaterBtn" type="button" aria-label="მოგვიანებით" style="border:0;background:transparent;color:#fff;font-size:20px">×</button>
   </div>
 
+
   <!-- ზედა პანელი: დიდი, მკაფიო ლოგო (წითელი კალენდარი + დოლარი/ევროს ხალიჩა-ფონი + საათი + „დრო=ფული“ ⇄ „ფული=დრო“) -->
   <header class="top-bar">
     <div class="brand-area">
-      <div class="app-logo-box" aria-label="ლოგო">
-        <img src="./icon-192.png" alt="" width="42" height="42">
+      <div class="app-logo-box" onclick="toggleLogoMotto()" title="დააჭირეთ წარწერის შესაცვლელად">
+        <svg width="36" height="33" viewBox="0 0 48 44" fill="none">
+          <!-- მკრთალი დოლარის/ევროს კუპიურის ხალიჩა-ფონი -->
+          <rect x="1" y="6" width="46" height="34" rx="7" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.2" stroke-dasharray="3 2"/>
+          <text x="5" y="18" fill="#16A34A" opacity="0.28" font-size="10" font-weight="900">$</text>
+          <text x="36" y="17" fill="#16A34A" opacity="0.28" font-size="10" font-weight="900">€</text>
+          <text x="5" y="36" fill="#16A34A" opacity="0.28" font-size="10" font-weight="900">€</text>
+
+          <!-- კალენდარი წითელი ზედა ზოლითა და ჩარჩოთი -->
+          <rect x="6" y="7" width="30" height="28" rx="4.5" fill="#FFFFFF" stroke="#DC2626" stroke-width="2.1"/>
+          <path d="M6 11.5C6 9.01472 8.01472 7 10.5 7H31.5C33.9853 7 36 9.01472 36 11.5V14H6V11.5Z" fill="#DC2626"/>
+          <!-- კალენდრის რგოლები -->
+          <rect x="12" y="3.5" width="3" height="6" rx="1.5" fill="#1E293B"/>
+          <rect x="27" y="3.5" width="3" height="6" rx="1.5" fill="#1E293B"/>
+
+          <!-- მონიშვნის ნიშანი (✓) და დღის კვადრატები -->
+          <path d="M10.5 19.5L13 22L17.5 17.5" stroke="#16A34A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="20.5" y="17.5" width="4" height="3.5" rx="0.8" fill="#CBD5E1"/>
+          <rect x="27" y="17.5" width="4" height="3.5" rx="0.8" fill="#CBD5E1"/>
+          <rect x="11" y="24.5" width="4.5" height="3.5" rx="0.8" fill="#CBD5E1"/>
+          <rect x="18" y="24.5" width="4.5" height="3.5" rx="0.8" fill="#CBD5E1"/>
+
+          <!-- საათი ქვედა მარჯვენა კუთხეში (ოქროსფერ-მწვანე აქცენტით) -->
+          <circle cx="34.5" cy="30.5" r="9.5" fill="#FEF3C7" stroke="#0F172A" stroke-width="2.2"/>
+          <circle cx="34.5" cy="30.5" r="6.8" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1"/>
+          <path d="M34.5 25.8V30.8L38 32.5" stroke="#0F172A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="logo-motto" id="logoMottoText">დრო=ფული</span>
       </div>
 
       <div class="brand-text-col">
@@ -3700,6 +3760,28 @@
     }
   };
 
+  // ლოგოს ინტერაქტიული წარწერა: დრო=ფული ⇄ ფული=დრო
+  const LOGO_MOTTOS = {
+    ka: ["დრო=ფული", "ფული=დრო"],
+    de: ["Zeit=Geld", "Geld=Zeit"],
+    en: ["Time=Money", "Money=Time"],
+    el: ["Ώρα=Χρήμα", "Χρήμα=Ώρα"],
+    ru: ["Время=Деньги", "Деньги=Время"]
+  };
+  let logoMottoFlipped = false;
+
+  function updateLogoMotto() {
+    const lang = getActiveLang();
+    const pair = LOGO_MOTTOS[lang] || LOGO_MOTTOS.ka;
+    const el = document.getElementById("logoMottoText");
+    if (el) el.textContent = logoMottoFlipped ? pair[1] : pair[0];
+  }
+
+  function toggleLogoMotto() {
+    logoMottoFlipped = !logoMottoFlipped;
+    updateLogoMotto();
+  }
+
   const CURRENCY_FLAGS = {
     EUR: `<svg class="flag-svg" viewBox="0 0 24 16"><rect width="24" height="16" fill="#003399"/><circle cx="12" cy="8" r="4.5" fill="none" stroke="#FFCC00" stroke-width="1.3" stroke-dasharray="1.1 1.25"/></svg>`,
     USD: `<svg class="flag-svg" viewBox="0 0 24 16"><rect width="24" height="16" fill="#B22234"/><path d="M0 3.2h24M0 6.4h24M0 9.6h24M0 12.8h24" stroke="#fff" stroke-width="1.3"/><rect width="10.5" height="8.8" fill="#3C3B6E"/><circle cx="3" cy="2.5" r="0.7" fill="#fff"/><circle cx="7" cy="2.5" r="0.7" fill="#fff"/><circle cx="5" cy="4.4" r="0.7" fill="#fff"/><circle cx="3" cy="6.3" r="0.7" fill="#fff"/><circle cx="7" cy="6.3" r="0.7" fill="#fff"/></svg>`,
@@ -3806,7 +3888,6 @@
       tx.onabort = () => reject(tx.error || new Error("IndexedDB write aborted"));
     });
   }
-  const pendingDataWrites = new Set();
   function persistAppData(key, value) {
     const task = (async () => {
       try { await dbSet(key, value); }
@@ -3826,7 +3907,7 @@
     await flushPendingDataWrites();
     const payload = {
       kind: "time-money-pre-update-backup",
-      version: "3.7.5",
+      version: "3.7.6",
       createdAt: new Date().toISOString(),
       settings, entries, monthExtras, fxRatesInGel, fxLastSync
     };

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'time-money-v3-7-5-safe-update1';
+const CACHE_NAME = 'time-money-v3-7-6-safe-update';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
