@@ -1032,11 +1032,6 @@
   /* ჩაი და ხარჯი — თითოეული ველი მთელ ხაზზე */
   /* ჩაის ველში დამალული სწრაფი ღილაკების ადგილი აღარ დაიკავოს */
   #tipFieldGroup > .quick-pills[aria-hidden="true"] { display: none !important; }
-  .row-2 > #tipFieldGroup .currency-input-wrap,
-  .row-2 > #expenseFieldGroup .currency-input-wrap { min-height: 48px; }
-  .row-2 > #tipFieldGroup .currency-input-wrap input,
-  .row-2 > #expenseFieldGroup .currency-input-wrap input { min-height: 44px; }
-
   .row-2 > #tipFieldGroup,
   .row-2 > #expenseFieldGroup {
     grid-column: 1 / -1;
@@ -1860,12 +1855,6 @@
     <button type="button" id="pwaInstallCloseBtn" aria-label="Close" style="background:rgba(255,255,255,0.2); color:#ffffff; border:none; border-radius:8px; padding:5px 8px; font-size:12px; cursor:pointer;">✕</button>
   </div>
 </div>
-  <div id="pwaUpdateBanner" role="status" aria-live="polite" style="display:none;position:fixed;z-index:100000;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:14px;border-radius:14px;background:#172554;color:#fff;box-shadow:0 8px 30px #0003;align-items:center;gap:12px;">
-    <span style="flex:1;line-height:1.35">ხელმისაწვდომია აპლიკაციის ახალი ვერსია. განახლებამდე შეიქმნება მონაცემების სარეზერვო ასლი.</span>
-    <button id="pwaUpdateActionBtn" type="button" style="border:0;border-radius:10px;padding:10px 12px;background:#fff;color:#172554;font-weight:700;white-space:nowrap">განახლება</button>
-    <button id="pwaUpdateLaterBtn" type="button" aria-label="მოგვიანებით" style="border:0;background:transparent;color:#fff;font-size:20px">×</button>
-  </div>
-
 
   <!-- ზედა პანელი: დიდი, მკაფიო ლოგო (წითელი კალენდარი + დოლარი/ევროს ხალიჩა-ფონი + საათი + „დრო=ფული“ ⇄ „ფული=დრო“) -->
   <header class="top-bar">
@@ -2757,6 +2746,11 @@
   </div>
 </div>
 
+<div id="pwaUpdateBanner" style="display:none;position:fixed;z-index:99999;left:12px;right:12px;bottom:16px;padding:14px;border-radius:14px;background:#172554;color:#fff;box-shadow:0 8px 30px #0003;align-items:center;gap:12px;">
+  <div style="flex:1;font-size:14px;line-height:1.4">ხელმისაწვდომია ახალი ვერსია. განახლებამდე შეიქმნება მონაცემების სარეზერვო ასლი.</div>
+  <button id="pwaUpdateActionBtn" type="button" style="border:0;border-radius:10px;padding:10px 12px;background:#fff;color:#172554;font-weight:700">განახლება</button>
+  <button id="pwaUpdateLaterBtn" type="button" aria-label="მოგვიანებით" style="border:0;background:transparent;color:#fff;font-size:20px">×</button>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -2821,15 +2815,14 @@
 
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).then(reg => {
-          const banner = document.getElementById("pwaUpdateBanner");
+        navigator.serviceWorker.register("./sw.js", { scope: "./" }).then(reg => {
+          const updateBanner = document.getElementById("pwaUpdateBanner");
           const updateBtn = document.getElementById("pwaUpdateActionBtn");
           const laterBtn = document.getElementById("pwaUpdateLaterBtn");
           let waitingWorker = null;
           const showUpdate = worker => {
-            if (!worker) return;
             waitingWorker = worker;
-            if (banner) banner.style.display = "flex";
+            if (updateBanner) updateBanner.style.display = "flex";
           };
           if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
           reg.addEventListener("updatefound", () => {
@@ -2839,33 +2832,32 @@
               if (installing.state === "installed" && navigator.serviceWorker.controller) showUpdate(installing);
             });
           });
-          const checkForUpdate = () => reg.update().catch(err => console.info("PWA update check deferred:", err));
-          checkForUpdate();
-          window.addEventListener("focus", checkForUpdate);
-          document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
+          reg.update().catch(() => {});
           if (updateBtn) updateBtn.addEventListener("click", async () => {
             if (!waitingWorker) return;
             updateBtn.disabled = true;
             updateBtn.textContent = "ინახება…";
             try {
-              await flushPendingDataWrites();
               await createPreUpdateBackup();
+              await flushPendingDataWrites();
               waitingWorker.postMessage({ type: "SKIP_WAITING" });
             } catch (err) {
               console.error("Pre-update backup failed; update cancelled", err);
               updateBtn.disabled = false;
               updateBtn.textContent = "განახლება";
-              showToast("განახლება შეჩერდა — მონაცემების სარეზერვო ასლი ვერ შეიქმნა. მონაცემები უცვლელია.");
+              showToast("განახლება შეჩერდა — სარეზერვო ასლის შექმნა ვერ მოხერხდა.");
             }
           });
-          if (laterBtn && banner) laterBtn.addEventListener("click", () => { banner.style.display = "none"; });
+          if (laterBtn && updateBanner) laterBtn.addEventListener("click", () => { updateBanner.style.display = "none"; });
           let refreshing = false;
           navigator.serviceWorker.addEventListener("controllerchange", () => {
             if (refreshing) return;
             refreshing = true;
             window.location.reload();
           });
-        }).catch(err => console.warn("PWA service worker registration failed:", err));
+        }).catch(err => {
+          console.warn("PWA service worker registration failed:", err);
+        });
       }, { once: true });
     }
   })();
@@ -3888,43 +3880,82 @@
       tx.onabort = () => reject(tx.error || new Error("IndexedDB write aborted"));
     });
   }
-  function persistAppData(key, value) {
-    const task = (async () => {
-      try { await dbSet(key, value); }
-      catch (err) {
-        try { localStorage.setItem(key, JSON.stringify(value)); }
-        catch (storageErr) { showToast(t("storageFullWarning")); console.error("Storage failed", storageErr); }
+  // Serialize writes so rapid edits cannot overtake one another.
+  const pendingDataWrites = new Set();
+  let dataWriteChain = Promise.resolve();
+  async function persistAppData(key, value) {
+    const snapshot = value;
+    // Synchronous best-effort journal first: this protects the latest edit if the
+    // page is closed before the asynchronous IndexedDB transaction completes.
+    // IndexedDB remains the primary store; localStorage is only a recovery mirror.
+    let mirrorError = null;
+    try {
+      const serialized = key === "wc_fx_sync_time" && typeof snapshot === "string"
+        ? snapshot : JSON.stringify(snapshot);
+      localStorage.setItem(key, serialized);
+    } catch (err) { mirrorError = err; }
+
+    const write = dataWriteChain.then(async () => {
+      try {
+        await dbSet(key, snapshot);
+        return true;
+      } catch (err) {
+        try {
+          if (mirrorError) throw mirrorError;
+          console.warn("IndexedDB write failed; retained synchronous localStorage mirror", err);
+          return true;
+        } catch (storageErr) {
+          console.error("All storage methods failed", err, storageErr);
+          showToast(t("storageFullWarning"));
+          throw storageErr;
+        }
       }
-    })();
-    pendingDataWrites.add(task);
-    task.finally(() => pendingDataWrites.delete(task)).catch(() => {});
-    return task;
+    });
+    dataWriteChain = write.catch(err => { console.error("Queued data write failed", err); });
+    pendingDataWrites.add(write);
+    try { return await write; }
+    finally { pendingDataWrites.delete(write); }
   }
   async function flushPendingDataWrites() {
-    while (pendingDataWrites.size) await Promise.all(Array.from(pendingDataWrites));
+    // Wait until every write queued during this flush has settled; surface failures
+    // instead of silently treating a rejected write as a successful flush.
+    while (pendingDataWrites.size) {
+      const batch = [...pendingDataWrites];
+      const results = await Promise.allSettled(batch);
+      const failed = results.find(result => result.status === "rejected");
+      if (failed) throw failed.reason || new Error("A data write failed");
+    }
+    await dataWriteChain;
   }
   async function createPreUpdateBackup() {
     await flushPendingDataWrites();
-    const payload = {
-      kind: "time-money-pre-update-backup",
-      version: "3.7.6",
-      createdAt: new Date().toISOString(),
-      settings, entries, monthExtras, fxRatesInGel, fxLastSync
+    const readOrCurrent = async (key, current) => {
+      const stored = await dbGet(key);
+      return stored === undefined ? current : stored;
     };
-    const serialized = JSON.stringify(payload);
-    const backupKey = "wc_preupdate_backup_v1";
-    let stored = false;
-    try {
-      await dbSet(backupKey, serialized);
-      stored = (await dbGet(backupKey)) === serialized;
-    } catch (err) {
-      try {
-        localStorage.setItem(backupKey, serialized);
-        stored = localStorage.getItem(backupKey) === serialized;
-      } catch (storageErr) { console.error("Pre-update backup storage failed", storageErr); }
+    const payload = {
+      createdAt: new Date().toISOString(),
+      schemaVersion: DATA_SCHEMA_VERSION,
+      settings: await readOrCurrent("wc_settings_v6", settings),
+      entries: await readOrCurrent("wc_entries_v6", entries),
+      monthExtras: await readOrCurrent("wc_extras_v6", monthExtras),
+      fxRates: await readOrCurrent("wc_fx_rates_v2", fxRatesInGel),
+      fxSyncTime: await readOrCurrent("wc_fx_sync_time", fxLastSync)
+    };
+    if (!payload.settings || typeof payload.settings !== "object" ||
+        !payload.entries || typeof payload.entries !== "object" ||
+        !payload.monthExtras || typeof payload.monthExtras !== "object") {
+      throw new Error("Pre-update backup validation failed");
     }
-    if (!stored) throw new Error("Pre-update backup verification failed");
-    return true;
+    // Keep the latest automatic snapshot inside the same-origin IndexedDB and
+    // verify that it can be read back before allowing the update to continue.
+    await dbSet("wc_pre_update_backup", payload);
+    const verified = await dbGet("wc_pre_update_backup");
+    if (!verified || verified.createdAt !== payload.createdAt ||
+        !verified.settings || !verified.entries || !verified.monthExtras) {
+      throw new Error("Pre-update backup verification failed");
+    }
+    return payload;
   }
   async function hydrateAppData() {
     const keys = ["wc_settings_v6", "wc_entries_v6", "wc_extras_v6", "wc_fx_rates_v2", "wc_fx_sync_time"];
@@ -4163,6 +4194,11 @@
       el.textContent = settings.currency;
     });
   }
+
+  window.addEventListener("pagehide", () => { flushPendingDataWrites().catch(err => console.error("Final save flush failed", err)); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushPendingDataWrites().catch(err => console.error("Background save flush failed", err));
+  });
 
   async function init() {
     await hydrateAppData();
