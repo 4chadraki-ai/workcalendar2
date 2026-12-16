@@ -20,7 +20,7 @@ self.addEventListener('install', event => {
         if (response.ok) await cache.put(url, response);
       } catch (_) { /* Optional icon; do not block install. */ }
     }));
-    // Wait for explicit user consent before activation.
+    // Explicit SKIP_WAITING message from the app is required before activation.
   })());
 });
 
@@ -41,7 +41,6 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // Always fetch the version marker from the server; never satisfy it from cache.
   if (url.pathname.endsWith('/version.json')) {
     event.respondWith(fetch(request, { cache: 'no-store' }));
     return;

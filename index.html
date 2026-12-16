@@ -2861,7 +2861,7 @@
   })();
 
   // Version/update layer only. Core calendar, calculations, storage schema and branding remain unchanged.
-  const APP_VERSION = "1.5.0";
+  const APP_VERSION = "1.5.1";
   const VERSION_DEFER_KEY = "wc_update_defer_v1";
   let latestAvailableVersion = null;
   let versionCheckBusy = false;
@@ -2934,9 +2934,11 @@
 
   async function applyAppUpdate() {
     const btn = document.getElementById("versionUpdateNowBtn");
-    if (btn) { btn.disabled = true; btn.textContent = "ინახება…"; }
+    const status = document.getElementById("versionCheckStatus");
+    if (btn) { btn.disabled = true; btn.textContent = "რეზერვი მზადდება…"; }
     try {
-      // Snapshot current in-memory data and verify it in the existing IndexedDB store.
+      // Create one pre-update snapshot. A single IndexedDB transaction avoids
+      // several large sequential writes on slower mobile devices.
       const backup = {
         createdAt: new Date().toISOString(),
         appVersion: APP_VERSION,
@@ -2947,31 +2949,60 @@
         fxSyncTime: fxLastSync
       };
       if (!backup.settings || !backup.entries || !backup.monthExtras) throw new Error("Backup data is incomplete");
-      // First persist the current in-memory values to their existing keys; do not change the DB schema.
-      await dbSet("wc_settings_v6", settings);
-      await dbSet("wc_entries_v6", entries);
-      await dbSet("wc_extras_v6", monthExtras);
-      await dbSet("wc_fx_rates_v2", fxRatesInGel);
-      await dbSet("wc_fx_sync_time", fxLastSync);
-      await dbSet("wc_pre_update_backup", backup);
-      const verified = await dbGet("wc_pre_update_backup");
-      if (!verified || verified.createdAt !== backup.createdAt || !verified.entries) throw new Error("Backup verification failed");
+
+      const db = await openAppDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, "readwrite");
+        const store = tx.objectStore(DB_STORE);
+        store.put(settings, "wc_settings_v6");
+        store.put(entries, "wc_entries_v6");
+        store.put(monthExtras, "wc_extras_v6");
+        store.put(fxRatesInGel, "wc_fx_rates_v2");
+        store.put(fxLastSync, "wc_fx_sync_time");
+        store.put(backup, "wc_pre_update_backup");
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Backup transaction failed"));
+        tx.onabort = () => reject(tx.error || new Error("Backup transaction aborted"));
+      });
+      // Transaction completion confirms the snapshot and current values were committed.
+      if (status) status.textContent = "რეზერვი შენახულია. მოწმდება განახლება…";
+      if (btn) btn.textContent = "განახლება…";
 
       const reg = window.__appServiceWorkerRegistration || ("serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration("./") : null);
       if (reg) {
-        await reg.update().catch(() => {});
-        if (reg.waiting) {
-          reg.waiting.postMessage({ type: "SKIP_WAITING" });
-          return;
+        await reg.update().catch(err => console.info("Service worker update check:", err));
+        let worker = reg.waiting;
+        if (!worker && reg.installing) {
+          worker = await new Promise(resolve => {
+            const installing = reg.installing;
+            const timer = setTimeout(() => resolve(reg.waiting || null), 12000);
+            installing.addEventListener("statechange", () => {
+              if (installing.state === "installed" || installing.state === "redundant") {
+                clearTimeout(timer);
+                resolve(reg.waiting || null);
+              }
+            });
+          });
+        }
+        if (worker) {
+          const changed = new Promise(resolve => {
+            if (navigator.serviceWorker.controller) {
+              navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
+              setTimeout(resolve, 12000);
+            } else {
+              setTimeout(resolve, 1500);
+            }
+          });
+          worker.postMessage({ type: "SKIP_WAITING" });
+          await changed;
         }
       }
-      // SW navigation is network-first; this fetches the deployed HTML after the verified backup.
+      // Reload only after the waiting worker has had a chance to take control.
       location.reload();
     } catch (err) {
-      console.error("Update cancelled; backup was not verified:", err);
+      console.error("Update cancelled; backup was not committed:", err);
       if (btn) { btn.disabled = false; btn.textContent = "განახლება"; }
-      const status = document.getElementById("versionCheckStatus");
-      if (status) status.textContent = "განახლება შეჩერდა: სარეზერვო ასლის შექმნა ვერ დადასტურდა. მონაცემები უცვლელია.";
+      if (status) status.textContent = "განახლება შეჩერდა: რეზერვის შენახვა ვერ მოხერხდა. მონაცემები უცვლელია.";
     }
   }
 
