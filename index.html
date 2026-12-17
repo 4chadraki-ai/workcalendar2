@@ -594,12 +594,14 @@
   .stat-row {
     display: flex;
     justify-content: space-between;
-    font-size: calc(12.5px * var(--scale-ui));
+    font-size: calc(13.5px * var(--scale-ui));
+    font-weight: 700;
     padding: 2px 0;
   }
 
   .stat-row span:first-child {
-    color: var(--text-muted);
+    color: var(--text);
+    font-weight: 700;
   }
 
   .stat-row span:last-child {
@@ -2018,6 +2020,10 @@
           <span data-i18n="monthlyExpensesLabel">დღიური ხარჯები (ჯამი):</span>
           <span id="statExpenses">-0.00 €</span>
         </div>
+        <div id="expensesDeductionStatusWrap" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-3px 0 9px 0;padding:0 2px;">
+          <div id="expensesDeductionStatus" style="font-size:13px;line-height:1.35;font-weight:800;color:var(--text);" role="status" aria-live="polite">ხარჯები აკლდება ხელფასს</div>
+          <button type="button" id="toggleExpensesDeductionBtn" onclick="toggleExpensesDeduction()" style="flex:0 0 auto;border:0;background:transparent;padding:2px 4px;color:var(--accent);font-family:inherit;font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer;">შეცვლა</button>
+        </div>
         <div class="stat-row deduct" id="rowTax20">
           <span id="lblStatTax1">საშემოსავლო (20%):</span>
           <span id="statTax20">-0.00 €</span>
@@ -2258,7 +2264,7 @@
       <div class="field-group">
         <label data-i18n="hourlyRate">საათობრივი ანაზღაურების ტარიფი</label>
         <div class="currency-input-wrap">
-          <input type="text" inputmode="decimal" id="tplRate" oninput="saveSettings()">
+          <input type="text" inputmode="decimal" id="tplRate" oninput="saveSettings('tplRate')">
           <span class="currency-tag" data-curr-badge>€</span>
         </div>
       </div>
@@ -2325,7 +2331,7 @@
         <div class="sym-stepper-right">
           <div class="sym-stepper-box">
             <button type="button" class="stepper-btn" onclick="stepPayField('payBaseRate', -0.5, 0)">−</button>
-            <input type="text" inputmode="decimal" id="payBaseRate" placeholder="0" oninput="saveSettings()">
+            <input type="text" inputmode="decimal" id="payBaseRate" placeholder="0" oninput="saveSettings('baseRate')">
             <span class="sym-unit-tag" data-curr-badge>€</span>
             <button type="button" class="stepper-btn" onclick="stepPayField('payBaseRate', 0.5, 0)">+</button>
           </div>
@@ -2408,9 +2414,9 @@
       <div class="field-group" style="margin-top:4px;">
         <label data-i18n="quickExpensesNamesLabel">სწრაფი ხარჯების სახელები (ღილაკებზე)</label>
         <div class="row-2" style="grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
-          <input type="text" id="expNameSlot0" onchange="saveSettings(); refreshExpenseLabels()">
-          <input type="text" id="expNameSlot1" onchange="saveSettings(); refreshExpenseLabels()">
-          <input type="text" id="expNameSlot2" onchange="saveSettings(); refreshExpenseLabels()">
+          <input type="text" id="expNameSlot0" title="შეგიძლიათ შეცვალოთ" aria-label="ხარჯის სახელი — შეგიძლიათ შეცვალოთ" onchange="saveSettings(); refreshExpenseLabels()">
+          <input type="text" id="expNameSlot1" title="შეგიძლიათ შეცვალოთ" aria-label="ხარჯის სახელი — შეგიძლიათ შეცვალოთ" onchange="saveSettings(); refreshExpenseLabels()">
+          <input type="text" id="expNameSlot2" title="შეგიძლიათ შეცვალოთ" aria-label="ხარჯის სახელი — შეგიძლიათ შეცვალოთ" onchange="saveSettings(); refreshExpenseLabels()">
         </div>
       </div>
     </div>
@@ -2505,7 +2511,9 @@
 
       <hr style="border:none; border-top:1px solid var(--border); margin:4px 0;">
 
-      <button class="action-btn" onclick="shareMonthlyReport()">📤 <span data-i18n="shareReportBtn">ანგარიშის გაზიარება</span></button>
+      <div class="sc-title" data-i18n="shareReportBtn" style="margin:2px 0 8px 0;">ჩანაწერების გაზიარება</div>
+      <button class="action-btn" onclick="shareRecordsForEmployer()">👷 <span data-i18n="shareEmployerBtn">დამსაქმებლისთვის — სამუშაო/დასვენება</span></button>
+      <button class="action-btn secondary" onclick="shareRecordsForFriend()">🤝 <span data-i18n="shareFriendBtn">მეგობრისთვის — ხარჯებით</span></button>
     </div>
 
     <div class="settings-subpage" id="subpage6">
@@ -2635,10 +2643,10 @@
         <div id="dayExpensesEditor" class="day-expenses-editor"></div>
         <div id="expenseQuickCategories" class="quick-pills" style="margin-top:6px;"></div>
         <div class="expense-add-row">
-          <input type="text" id="newExpenseName" list="expenseCategoriesList" data-i18n-ph="expenseNamePlaceholder" placeholder="მაგ: საწვავი, კვება, პარკინგი">
+          <input type="text" id="newExpenseName" list="expenseCategoriesList" data-i18n-ph="expenseNamePlaceholder" placeholder="დანიშნულება (არასავალდ.)">
           <datalist id="expenseCategoriesList"></datalist>
           <div class="currency-input-wrap">
-            <input type="text" inputmode="decimal" id="newExpenseAmount" placeholder="0.00" onfocus="clearZeroPlaceholder(this)">
+            <input type="text" inputmode="decimal" id="newExpenseAmount" placeholder="0.00" onfocus="clearZeroPlaceholder(this)" oninput="updateModalPreview()">
             <span class="currency-tag" data-curr-badge>€</span>
           </div>
           <button type="button" class="quick-pill" onclick="addDayExpense()" data-i18n="addExpenseBtn">+ დამატება</button>
@@ -2861,7 +2869,7 @@
   })();
 
   // Version/update layer only. Core calendar, calculations, storage schema and branding remain unchanged.
-  const APP_VERSION = "1.5.1";
+  const APP_VERSION = "1.5.7";
   const VERSION_DEFER_KEY = "wc_update_defer_v1";
   let latestAvailableVersion = null;
   let versionCheckBusy = false;
@@ -2934,75 +2942,49 @@
 
   async function applyAppUpdate() {
     const btn = document.getElementById("versionUpdateNowBtn");
-    const status = document.getElementById("versionCheckStatus");
-    if (btn) { btn.disabled = true; btn.textContent = "რეზერვი მზადდება…"; }
+    if (btn) { btn.disabled = true; btn.textContent = "ინახება…"; }
     try {
-      // Create one pre-update snapshot. A single IndexedDB transaction avoids
-      // several large sequential writes on slower mobile devices.
+      // Snapshot current in-memory data and verify it in the existing IndexedDB store.
       const backup = {
         createdAt: new Date().toISOString(),
         appVersion: APP_VERSION,
         settings,
         entries,
+        dailyExpenses,
         monthExtras,
         fxRates: fxRatesInGel,
         fxSyncTime: fxLastSync
       };
       if (!backup.settings || !backup.entries || !backup.monthExtras) throw new Error("Backup data is incomplete");
-
-      const db = await openAppDb();
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction(DB_STORE, "readwrite");
-        const store = tx.objectStore(DB_STORE);
-        store.put(settings, "wc_settings_v6");
-        store.put(entries, "wc_entries_v6");
-        store.put(monthExtras, "wc_extras_v6");
-        store.put(fxRatesInGel, "wc_fx_rates_v2");
-        store.put(fxLastSync, "wc_fx_sync_time");
-        store.put(backup, "wc_pre_update_backup");
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error || new Error("Backup transaction failed"));
-        tx.onabort = () => reject(tx.error || new Error("Backup transaction aborted"));
-      });
-      // Transaction completion confirms the snapshot and current values were committed.
-      if (status) status.textContent = "რეზერვი შენახულია. მოწმდება განახლება…";
-      if (btn) btn.textContent = "განახლება…";
+      // First persist the current in-memory values to their existing keys; do not change the DB schema.
+      await dbSet("wc_settings_v6", settings);
+      await dbSet("wc_entries_v6", entries);
+      await dbSet("wc_expenses_v1", dailyExpenses);
+      await dbSet("wc_extras_v6", monthExtras);
+      await dbSet("wc_fx_rates_v2", fxRatesInGel);
+      await dbSet("wc_fx_sync_time", fxLastSync);
+      await dbSet("wc_pre_update_backup", backup);
+      const verified = await dbGet("wc_pre_update_backup");
+      if (!verified || verified.createdAt !== backup.createdAt || !verified.entries || !verified.dailyExpenses) throw new Error("Backup verification failed");
 
       const reg = window.__appServiceWorkerRegistration || ("serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration("./") : null);
       if (reg) {
-        await reg.update().catch(err => console.info("Service worker update check:", err));
-        let worker = reg.waiting;
-        if (!worker && reg.installing) {
-          worker = await new Promise(resolve => {
-            const installing = reg.installing;
-            const timer = setTimeout(() => resolve(reg.waiting || null), 12000);
-            installing.addEventListener("statechange", () => {
-              if (installing.state === "installed" || installing.state === "redundant") {
-                clearTimeout(timer);
-                resolve(reg.waiting || null);
-              }
-            });
-          });
-        }
-        if (worker) {
-          const changed = new Promise(resolve => {
-            if (navigator.serviceWorker.controller) {
-              navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
-              setTimeout(resolve, 12000);
-            } else {
-              setTimeout(resolve, 1500);
-            }
-          });
-          worker.postMessage({ type: "SKIP_WAITING" });
-          await changed;
+        await reg.update().catch(() => {});
+        if (reg.waiting) {
+          if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+          }
+          reg.waiting.postMessage({ type: "SKIP_WAITING" });
+          return;
         }
       }
-      // Reload only after the waiting worker has had a chance to take control.
+      // SW navigation is network-first; this fetches the deployed HTML after the verified backup.
       location.reload();
     } catch (err) {
-      console.error("Update cancelled; backup was not committed:", err);
+      console.error("Update cancelled; backup was not verified:", err);
       if (btn) { btn.disabled = false; btn.textContent = "განახლება"; }
-      if (status) status.textContent = "განახლება შეჩერდა: რეზერვის შენახვა ვერ მოხერხდა. მონაცემები უცვლელია.";
+      const status = document.getElementById("versionCheckStatus");
+      if (status) status.textContent = "განახლება შეჩერდა: სარეზერვო ასლის შექმნა ვერ დადასტურდა. მონაცემები უცვლელია.";
     }
   }
 
@@ -3066,15 +3048,18 @@
       grossPay: "ამ თვის შემოსავალი (Gross):",
       monthlyExpensesLabel: "ამ თვის გასავალი:",
       expenseNameLabel: "ხარჯის სახელწოდება",
-      expenseNamePlaceholder: "მაგ: საწვავი, კვება, პარკინგი",
+      expenseNamePlaceholder: "დანიშნულება (არასავალდ.)",
       dayExpensesLabel: "დღის ხარჯები",
       addExpenseBtn: "+ დამატება",
       deductExpensesLabel: "ხარჯები გამოაკლდეს ხელფასს",
       deductExpensesHelp: "გამორთვისას ხარჯები აღირიცხება, მაგრამ ხელფასს არ აკლდება.",
+      expensesDeductedStatus: "ხარჯები აკლდება ხელფასს",
+      expensesNotDeductedStatus: "ხარჯები არ აკლდება ხელფასს",
       unnamedExpense: "სხვა / დაუსახელებელი ხარჯი",
       quickFood: "კვება",
       quickCoffee: "ყავა",
       quickFuel: "საწვავი",
+      quickTicket: "ბილეთი",
       quickExpensesSettingsLabel: "სწრაფი ხარჯების ფასები (დღის ჩანაწერისთვის)",
       quickExpensesNamesLabel: "სწრაფი ხარჯების სახელები (ღილაკებზე)",
       statsMonthTab: "📅 თვიური",
@@ -3103,8 +3088,8 @@
       catTaxDesc: "საშემოსავლო და საპენსიო პროცენტები",
       catProfile: "პირადი პროფილი",
       catProfileDesc: "სახელი, გვარი, პოზიცია, დამსაქმებელი",
-      catData: "მონაცემები და გაზიარება",
-      catDataDesc: "ცხრილად შენახვა, სრული ასლი და გაზიარება",
+      catData: "ჩანაწერები და გაზიარება",
+      catDataDesc: "ჩანაწერების შენახვა, აღდგენა და გაზიარება",
       back: "უკან",
       fontSizesGroupLabel: "შრიფტის ზომების რეგულირება",
       fsTitles: "სათაურები და წელი/თვე",
@@ -3137,8 +3122,8 @@
       onlyWeekdaysLabel: "მხოლოდ სამუშაო დღეები (ორშ–პარ)",
       currencyLabel: "ვალუტის არჩევა",
       baseRateLabel: "სტანდარტული საათობრივი ტარიფი",
-      overMultLabel: "ზეგანაკვეთურის კოეფ. (1.5)",
-      nightMultLabel: "ღამის ცვლის კოეფ. (1.2)",
+      overMultLabel: "ზეგანაკვეთურის კოეფ. (0)",
+      nightMultLabel: "ღამის ცვლის კოეფ. (0)",
       monthlyGoalLabel: "თვიური მიზანი",
       dailyNormLabel: "დღიური ნორმა (სთ)",
       customOverRateLabel: "ნორმის ზემოთ ტარიფი",
@@ -3157,7 +3142,17 @@
       restoreCsvLabel: "შენახული ცხრილის (Excel / CSV) აღდგენა",
       fullBackupBtn: "სრული სარეზერვო ასლი (JSON)",
       restoreJsonLabel: "სარეზერვო ასლის (JSON) აღდგენა",
-      shareReportBtn: "ანგარიშის გაზიარება",
+      shareReportBtn: "ჩანაწერების გაზიარება",
+      shareEmployerBtn: "დამსაქმებლისთვის — სამუშაო/დასვენება",
+      shareFriendBtn: "მეგობრისთვის — ხარჯებით",
+      changeLabel: "შეცვლა",
+      employerShareTitle: "დამსაქმებლისთვის",
+      friendShareTitle: "მეგობრისთვის",
+      workDayLabel: "სამუშაო დღე",
+      restDayLabel: "დასვენება",
+      expensesLabel: "ხარჯები",
+      noRecordsToShare: "ამ თვეში გასაზიარებელი ჩანაწერები არ არის",
+      shareUnavailable: "გაზიარება მიუწვდომელია",
       modalSubtitle: "მიუთითეთ ცვლა, დრო, შესვენება და ტარიფი",
       shiftTypeLabel: "ცვლის ტიპი",
       shiftDay: "დღის ცვლა",
@@ -3238,15 +3233,18 @@
       grossPay: "Einnahmen in diesem Monat (Brutto):",
       monthlyExpensesLabel: "Ausgaben in diesem Monat:",
       expenseNameLabel: "Ausgabenbezeichnung",
-      expenseNamePlaceholder: "z.B. Tanken, Essen, Parken",
+      expenseNamePlaceholder: "Zweck (optional)",
       dayExpensesLabel: "Tagesausgaben",
       addExpenseBtn: "+ Hinzufügen",
       deductExpensesLabel: "Ausgaben vom Lohn abziehen",
       deductExpensesHelp: "Wenn deaktiviert, werden Ausgaben erfasst, aber nicht vom Lohn abgezogen.",
+      expensesDeductedStatus: "Ausgaben werden vom Lohn abgezogen",
+      expensesNotDeductedStatus: "Ausgaben werden nicht vom Lohn abgezogen",
       unnamedExpense: "Sonstige Ausgaben",
       quickFood: "Essen",
       quickCoffee: "Kaffee",
       quickFuel: "Tanken",
+      quickTicket: "Ticket",
       quickExpensesSettingsLabel: "Schnellausgaben-Beträge (Tageseintrag)",
       quickExpensesNamesLabel: "Namen der Schnellausgaben (Buttons)",
       statsMonthTab: "📅 Monatlich",
@@ -3309,8 +3307,8 @@
       onlyWeekdaysLabel: "Nur Arbeitstage (Mo–Fr)",
       currencyLabel: "Währung wählen",
       baseRateLabel: "Standard-Stundenlohn",
-      overMultLabel: "Überstunden-Faktor (1.5)",
-      nightMultLabel: "Nachtschicht-Faktor (1.2)",
+      overMultLabel: "Überstunden-Faktor (0)",
+      nightMultLabel: "Nachtschicht-Faktor (0)",
       monthlyGoalLabel: "Monatsziel",
       dailyNormLabel: "Tagesnorm (Std.)",
       customOverRateLabel: "Überstundensatz über Norm",
@@ -3329,7 +3327,17 @@
       restoreCsvLabel: "Tabelle (Excel / CSV) wiederherstellen",
       fullBackupBtn: "Vollständiges Backup (JSON)",
       restoreJsonLabel: "Backup (JSON) wiederherstellen",
-      shareReportBtn: "Bericht teilen",
+      shareReportBtn: "Einträge teilen",
+      shareEmployerBtn: "Für Arbeitgeber — Arbeit/Frei",
+      shareFriendBtn: "Für Freunde — mit Ausgaben",
+      changeLabel: "Ändern",
+      employerShareTitle: "Für Arbeitgeber",
+      friendShareTitle: "Für Freunde",
+      workDayLabel: "Arbeitstag",
+      restDayLabel: "Ruhetag",
+      expensesLabel: "Ausgaben",
+      noRecordsToShare: "Keine Einträge für diesen Monat",
+      shareUnavailable: "Teilen nicht verfügbar",
       modalSubtitle: "Schicht, Zeit, Pause und Tarif angeben",
       shiftTypeLabel: "Schichttyp",
       shiftDay: "Tagschicht",
@@ -3410,15 +3418,18 @@
       grossPay: "This month’s income (Gross):",
       monthlyExpensesLabel: "This month’s expenses:",
       expenseNameLabel: "Expense Name",
-      expenseNamePlaceholder: "e.g. Fuel, Food, Parking",
+      expenseNamePlaceholder: "Purpose (optional)",
       dayExpensesLabel: "Daily expenses",
       addExpenseBtn: "+ Add",
       deductExpensesLabel: "Deduct expenses from pay",
       deductExpensesHelp: "When disabled, expenses are recorded but are not deducted from pay.",
+      expensesDeductedStatus: "Expenses are deducted from pay",
+      expensesNotDeductedStatus: "Expenses are not deducted from pay",
       unnamedExpense: "Other / Unnamed Expense",
       quickFood: "Food",
       quickCoffee: "Coffee",
       quickFuel: "Fuel",
+      quickTicket: "Ticket",
       quickExpensesSettingsLabel: "Quick Expense Amounts (Day Entry)",
       quickExpensesNamesLabel: "Quick Expense Names (Buttons)",
       statsMonthTab: "📅 Monthly",
@@ -3481,8 +3492,8 @@
       onlyWeekdaysLabel: "Weekdays only (Mon–Fri)",
       currencyLabel: "Select Currency",
       baseRateLabel: "Standard Hourly Rate",
-      overMultLabel: "Overtime Multiplier (1.5)",
-      nightMultLabel: "Night Shift Multiplier (1.2)",
+      overMultLabel: "Overtime Multiplier (0)",
+      nightMultLabel: "Night Shift Multiplier (0)",
       monthlyGoalLabel: "Monthly Goal",
       dailyNormLabel: "Daily Norm (hrs)",
       customOverRateLabel: "Custom Rate Above Norm",
@@ -3501,7 +3512,17 @@
       restoreCsvLabel: "Restore Spreadsheet (Excel / CSV)",
       fullBackupBtn: "Full Backup (JSON)",
       restoreJsonLabel: "Restore Backup (JSON)",
-      shareReportBtn: "Share Report",
+      shareReportBtn: "Share Records",
+      shareEmployerBtn: "For Employer — Work/Rest",
+      shareFriendBtn: "For Friend — with Expenses",
+      changeLabel: "Change",
+      employerShareTitle: "For Employer",
+      friendShareTitle: "For Friend",
+      workDayLabel: "Workday",
+      restDayLabel: "Rest day",
+      expensesLabel: "Expenses",
+      noRecordsToShare: "No records to share this month",
+      shareUnavailable: "Sharing unavailable",
       modalSubtitle: "Set shift, time, break and hourly rate",
       shiftTypeLabel: "Shift Type",
       shiftDay: "Day Shift",
@@ -3582,15 +3603,18 @@
       grossPay: "Доход за этот месяц (Gross):",
       monthlyExpensesLabel: "Расходы за этот месяц:",
       expenseNameLabel: "Название расхода",
-      expenseNamePlaceholder: "Напр.: топливо, еда, парковка",
+      expenseNamePlaceholder: "Назначение (необяз.)",
       dayExpensesLabel: "Расходы за день",
       addExpenseBtn: "+ Добавить",
       deductExpensesLabel: "Вычитать расходы из зарплаты",
       deductExpensesHelp: "Если выключено, расходы учитываются, но не вычитаются из зарплаты.",
+      expensesDeductedStatus: "Расходы вычитаются из зарплаты",
+      expensesNotDeductedStatus: "Расходы не вычитаются из зарплаты",
       unnamedExpense: "Прочие расходы",
       quickFood: "Еда",
       quickCoffee: "Кофе",
       quickFuel: "Топливо",
+      quickTicket: "Билет",
       quickExpensesSettingsLabel: "Суммы быстрых расходов (для дня)",
       quickExpensesNamesLabel: "Названия быстрых расходов (кнопки)",
       statsMonthTab: "📅 За месяц",
@@ -3653,8 +3677,8 @@
       onlyWeekdaysLabel: "Только рабочие дни (Пн–Пт)",
       currencyLabel: "Выбор валюты",
       baseRateLabel: "Стандартная почасовая ставка",
-      overMultLabel: "Коэф. сверхурочных (1.5)",
-      nightMultLabel: "Коэф. ночной смены (1.2)",
+      overMultLabel: "Коэф. сверхурочных (0)",
+      nightMultLabel: "Коэф. ночной смены (0)",
       monthlyGoalLabel: "Месячная цель",
       dailyNormLabel: "Дневная норма (ч)",
       customOverRateLabel: "Ставка сверх нормы",
@@ -3673,7 +3697,17 @@
       restoreCsvLabel: "Восстановить из таблицы (Excel / CSV)",
       fullBackupBtn: "Полная резервная копия (JSON)",
       restoreJsonLabel: "Восстановить копию (JSON)",
-      shareReportBtn: "Поделиться отчётом",
+      shareReportBtn: "Поделиться записями",
+      shareEmployerBtn: "Работодателю — работа/отдых",
+      shareFriendBtn: "Другу — с расходами",
+      changeLabel: "Изменить",
+      employerShareTitle: "Для работодателя",
+      friendShareTitle: "Для друга",
+      workDayLabel: "Рабочий день",
+      restDayLabel: "Выходной",
+      expensesLabel: "Расходы",
+      noRecordsToShare: "Нет записей за этот месяц",
+      shareUnavailable: "Обмен недоступен",
       modalSubtitle: "Укажите смену, время, перерыв и ставку",
       shiftTypeLabel: "Тип смены",
       shiftDay: "Дневная смена",
@@ -3754,15 +3788,18 @@
       grossPay: "Έσοδα αυτού του μήνα (Gross):",
       monthlyExpensesLabel: "Έξοδα αυτού του μήνα:",
       expenseNameLabel: "Ονομασία εξόδου",
-      expenseNamePlaceholder: "π.χ. Καύσιμα, Φαγητό, Πάρκινγκ",
+      expenseNamePlaceholder: "Αιτία (προαιρετικό)",
       dayExpensesLabel: "Έξοδα ημέρας",
       addExpenseBtn: "+ Προσθήκη",
       deductExpensesLabel: "Αφαίρεση εξόδων από τον μισθό",
       deductExpensesHelp: "Όταν είναι απενεργοποιημένο, τα έξοδα καταγράφονται αλλά δεν αφαιρούνται από τον μισθό.",
+      expensesDeductedStatus: "Τα έξοδα αφαιρούνται από τον μισθό",
+      expensesNotDeductedStatus: "Τα έξοδα δεν αφαιρούνται από τον μισθό",
       unnamedExpense: "Άλλα έξοδα",
       quickFood: "Φαγητό",
       quickCoffee: "Καφές",
       quickFuel: "Καύσιμα",
+      quickTicket: "Εισιτήριο",
       quickExpensesSettingsLabel: "Ποσά γρήγορων εξόδων (Ημέρα)",
       quickExpensesNamesLabel: "Ονόματα γρήγορων εξόδων (κουμπιά)",
       statsMonthTab: "📅 Μηνιαία",
@@ -3825,8 +3862,8 @@
       onlyWeekdaysLabel: "Μόνο εργάσιμες (Δευ–Παρ)",
       currencyLabel: "Επιλογή νομίσματος",
       baseRateLabel: "Βασικό ωρομίσθιο",
-      overMultLabel: "Συντελεστής υπερωριών (1.5)",
-      nightMultLabel: "Συντελεστής νυχτερινής (1.2)",
+      overMultLabel: "Συντελεστής υπερωριών (0)",
+      nightMultLabel: "Συντελεστής νυχτερινής (0)",
       monthlyGoalLabel: "Μηνιαίος στόχος",
       dailyNormLabel: "Ημερήσιο όριο (ώρες)",
       customOverRateLabel: "Ωρομίσθιο άνω του ορίου",
@@ -3845,7 +3882,17 @@
       restoreCsvLabel: "Επαναφορά πίνακα (Excel / CSV)",
       fullBackupBtn: "Πλήρες αντίγραφο (JSON)",
       restoreJsonLabel: "Επαναφορά αντιγράφου (JSON)",
-      shareReportBtn: "Κοινοποίηση αναφοράς",
+      shareReportBtn: "Κοινοποίηση εγγραφών",
+      shareEmployerBtn: "Για εργοδότη — εργασία/ρεπό",
+      shareFriendBtn: "Για φίλο — με έξοδα",
+      changeLabel: "Αλλαγή",
+      employerShareTitle: "Για εργοδότη",
+      friendShareTitle: "Για φίλο",
+      workDayLabel: "Εργάσιμη ημέρα",
+      restDayLabel: "Ημέρα ανάπαυσης",
+      expensesLabel: "Έξοδα",
+      noRecordsToShare: "Δεν υπάρχουν εγγραφές για κοινοποίηση αυτόν τον μήνα",
+      shareUnavailable: "Η κοινοποίηση δεν είναι διαθέσιμη",
       modalSubtitle: "Ορίστε βάρδια, ώρα, διάλειμμα και ωρομίσθιο",
       shiftTypeLabel: "Τύπος βάρδιας",
       shiftDay: "Ημερήσια βάρδια",
@@ -3968,26 +4015,26 @@
     scaleGridEarn: 1,
     gridAlign: "flex-start",
     currency: "€",
-    baseRate: 15,
-    overMult: 1.5,
-    nightMult: 1.2,
-    monthlyGoal: 2500,
-    tax20: true,
-    tax20Pct: 20,
-    tax2: true,
-    tax2Pct: 2,
+    baseRate: 0,
+    overMult: 0,
+    nightMult: 0,
+    monthlyGoal: 0,
+    tax20: false,
+    tax20Pct: 0,
+    tax2: false,
+    tax2Pct: 0,
     taxBase: "afterExpenses",
     deductExpensesFromPay: true,
-    expenseCategories: ["კვება", "ყავა", "საწვავი", "პარკინგი"],
-    dailyNorm: 8,
+    expenseCategories: ["კვება", "ყავა", "ბილეთი"],
+    dailyNorm: 0,
     customOverRate: "",
     expNameSlot0: "",
     expNameSlot1: "",
     expNameSlot2: "",
-    tplRate: 15,
+    tplRate: 0,
     tplStart: "09:00",
     tplEnd: "18:00",
-    tplBreak: 60,
+    tplBreak: 0,
     tplHours: 8,
     tplNote: "",
     name: "",
@@ -3999,6 +4046,7 @@
 
   let settings = { ...DEFAULT_SETTINGS, ...(safeReadLocalStorage("wc_settings_v6", {}) || {}) };
   let entries = safeReadLocalStorage("wc_entries_v6", {}) || {};
+  let dailyExpenses = safeReadLocalStorage("wc_expenses_v1", {}) || {};
   let monthExtras = safeReadLocalStorage("wc_extras_v6", {}) || {};
 
   // IndexedDB is the primary store. Existing localStorage records are migrated once;
@@ -4038,35 +4086,92 @@
     });
   }
   async function persistAppData(key, value) {
-    try { await dbSet(key, value); }
-    catch (err) {
-      try { localStorage.setItem(key, JSON.stringify(value)); }
-      catch (storageErr) { showToast(t("storageFullWarning")); console.error("Storage failed", storageErr); }
+    let indexedDbSaved = false;
+    try {
+      await dbSet(key, value);
+      indexedDbSaved = true;
+    } catch (err) {
+      console.warn(`IndexedDB write failed for ${key}`, err);
     }
+    // Keep a best-effort recovery mirror even when IndexedDB succeeds.
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (storageErr) {
+      if (!indexedDbSaved) showToast(t("storageFullWarning"));
+      console.warn(`Local storage mirror failed for ${key}`, storageErr);
+    }
+    if (!indexedDbSaved) {
+      try {
+        if (localStorage.getItem(key) !== null) return true;
+      } catch (_) {}
+      throw new Error(`Could not persist ${key} to either storage system`);
+    }
+    return true;
   }
   async function hydrateAppData() {
-    const keys = ["wc_settings_v6", "wc_entries_v6", "wc_extras_v6", "wc_fx_rates_v2", "wc_fx_sync_time"];
+    const keys = ["wc_settings_v6", "wc_entries_v6", "wc_expenses_v1", "wc_extras_v6", "wc_fx_rates_v2", "wc_fx_sync_time"];
+    let dbAvailable = false;
     try {
-      const db = await openAppDb();
-      for (const key of keys) {
-        const val = await dbGet(key);
-        if (val !== undefined) {
-          if (key === "wc_settings_v6") settings = { ...DEFAULT_SETTINGS, ...val };
-          else if (key === "wc_entries_v6") entries = val || {};
-          else if (key === "wc_extras_v6") monthExtras = val || {};
-          else if (key === "wc_fx_rates_v2") fxRatesInGel = val || fxRatesInGel;
-          else if (key === "wc_fx_sync_time") fxLastSync = val || fxLastSync;
-        } else {
-          const raw = localStorage.getItem(key);
-          if (raw !== null) {
-            let valFromOld;
-            try { valFromOld = key === "wc_fx_sync_time" ? raw : JSON.parse(raw); } catch { continue; }
-            await dbSet(key, valFromOld);
-          }
+      await openAppDb();
+      dbAvailable = true;
+    } catch (err) {
+      console.warn("IndexedDB unavailable; using localStorage recovery copy", err);
+    }
+    for (const key of keys) {
+      let dbValue;
+      let hasDbValue = false;
+      if (dbAvailable) {
+        try {
+          dbValue = await dbGet(key);
+          hasDbValue = dbValue !== undefined;
+        } catch (err) {
+          console.warn(`Could not read ${key} from IndexedDB`, err);
         }
       }
-    } catch (err) {
-      console.warn("IndexedDB unavailable; using legacy localStorage", err);
+      let localValue;
+      let hasLocalValue = false;
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw !== null) {
+          localValue = key === "wc_fx_sync_time" ? raw : JSON.parse(raw);
+          hasLocalValue = true;
+        }
+      } catch (err) {
+        console.warn(`Could not read ${key} from localStorage`, err);
+      }
+      let value;
+      if (key === "wc_entries_v6" && hasDbValue && hasLocalValue) {
+        // Merge date-keyed entries so recovery data can restore dates missing from IndexedDB.
+        value = { ...(localValue || {}), ...(dbValue || {}) };
+      } else if (hasDbValue) {
+        value = dbValue;
+      } else if (hasLocalValue) {
+        value = localValue;
+      } else {
+        continue;
+      }
+      if (key === "wc_settings_v6") settings = { ...DEFAULT_SETTINGS, ...(value || {}) };
+      else if (key === "wc_entries_v6") entries = value || {};
+      else if (key === "wc_expenses_v1") dailyExpenses = value || {};
+      else if (key === "wc_extras_v6") monthExtras = value || {};
+      else if (key === "wc_fx_rates_v2") fxRatesInGel = value || fxRatesInGel;
+      else if (key === "wc_fx_sync_time") fxLastSync = value || fxLastSync;
+      if (dbAvailable) {
+        try { await dbSet(key, value); } catch (err) { console.warn(`Could not restore ${key} to IndexedDB`, err); }
+      }
+    }
+    // One-time parameter reset for this release. Personal profile and calendar entries remain untouched.
+    if (Number(settings.zeroDefaultsVersion || 0) < 1) {
+      ["baseRate", "overMult", "nightMult", "monthlyGoal", "tax20Pct", "tax2Pct", "dailyNorm", "tplRate", "tplBreak"].forEach(key => {
+        settings[key] = DEFAULT_SETTINGS[key];
+      });
+      settings.tax20 = false;
+      settings.tax2 = false;
+      settings.expenseCategories = ["კვება", "ყავა", "ბილეთი"];
+      settings.expNameSlot0 = "";
+      settings.expNameSlot1 = "";
+      settings.expNameSlot2 = "";
+      settings.zeroDefaultsVersion = 1;
     }
     let entriesNormalized = false;
     Object.values(entries || {}).forEach(entry => {
@@ -4310,22 +4415,22 @@
     const cur = raw === "" ? 0 : parseNum(raw, 0);
     const next = Math.max(minVal, +(cur + delta).toFixed(2));
     inp.value = next;
-    saveSettings();
+    saveSettings(inputId === "tplRate" ? "tplRate" : inputId === "payBaseRate" ? "baseRate" : undefined);
   }
 
   function clearPayField(inputId, emptyVal) {
     const inp = document.getElementById(inputId);
     if (!inp) return;
     inp.value = emptyVal;
-    saveSettings();
+    saveSettings(inputId === "tplRate" ? "tplRate" : inputId === "payBaseRate" ? "baseRate" : undefined);
   }
 
   function stepTaxField(inputId, delta, minVal) {
     const inp = document.getElementById(inputId);
     const raw = inp.value.trim();
     if (inputId === "normOverCustomRate" && raw === "" && delta < 0) return;
-    const fallback = inputId === "taxIncomeRate" ? (settings.tax20Pct ?? 20)
-      : inputId === "taxPensionRate" ? (settings.tax2Pct ?? 2)
+    const fallback = inputId === "taxIncomeRate" ? (settings.tax20Pct ?? 0)
+      : inputId === "taxPensionRate" ? (settings.tax2Pct ?? 0)
       : (settings.baseRate || 0);
     const cur = raw === "" ? fallback : parseNum(raw, fallback);
     const next = Math.max(minVal, +(cur + delta).toFixed(2));
@@ -4492,9 +4597,9 @@
     document.getElementById("expNameSlot2").value = settings.expNameSlot2 || qNames[2];
 
     document.getElementById("taxIncome20").checked = settings.tax20;
-    document.getElementById("taxIncomeRate").value = settings.tax20Pct ?? 20;
+    document.getElementById("taxIncomeRate").value = settings.tax20Pct ?? 0;
     document.getElementById("taxPension2").checked = settings.tax2;
-    document.getElementById("taxPensionRate").value = settings.tax2Pct ?? 2;
+    document.getElementById("taxPensionRate").value = settings.tax2Pct ?? 0;
     document.getElementById("deductExpensesFromPay").checked = settings.deductExpensesFromPay !== false;
 
     document.querySelectorAll("[data-curr]").forEach(el => {
@@ -4536,8 +4641,21 @@
     if (target) target.textContent = headerText;
   }
 
-  function saveSettings() {
-    settings.tplRate = Math.max(0, parseNum(document.getElementById("tplRate").value, 0));
+  function saveSettings(rateSource) {
+    const tplRateInput = document.getElementById("tplRate");
+    const baseRateInput = document.getElementById("payBaseRate");
+    if (rateSource === "tplRate") {
+      settings.tplRate = Math.max(0, parseNum(tplRateInput.value, 0));
+      settings.baseRate = settings.tplRate;
+      baseRateInput.value = settings.baseRate;
+    } else if (rateSource === "baseRate") {
+      settings.baseRate = Math.max(0, parseNum(baseRateInput.value, 0));
+      settings.tplRate = settings.baseRate;
+      tplRateInput.value = settings.tplRate;
+    } else {
+      settings.tplRate = Math.max(0, parseNum(tplRateInput.value, settings.tplRate || 0));
+      settings.baseRate = Math.max(0, parseNum(baseRateInput.value, settings.baseRate || 0));
+    }
     settings.tplStart = getTimeFromSelects("tplStart");
     settings.tplEnd = getTimeFromSelects("tplEnd");
     settings.tplBreak = Math.min(1440, Math.max(0, Math.round(parseNum(document.getElementById("tplBreak").value, 0))));
@@ -4549,16 +4667,15 @@
     settings.employer = document.getElementById("profEmployer").value;
     settings.address = document.getElementById("profAddress").value;
 
-    settings.baseRate = Math.max(0, parseNum(document.getElementById("payBaseRate").value, 0));
     const rawOverM = document.getElementById("payOverMult").value.trim();
     const rawNightM = document.getElementById("payNightMult").value.trim();
-    settings.overMult = rawOverM === "" ? DEFAULT_SETTINGS.overMult : Math.max(0.01, parseNum(rawOverM, DEFAULT_SETTINGS.overMult));
-    settings.nightMult = rawNightM === "" ? DEFAULT_SETTINGS.nightMult : Math.max(0.01, parseNum(rawNightM, DEFAULT_SETTINGS.nightMult));
+    settings.overMult = rawOverM === "" ? DEFAULT_SETTINGS.overMult : Math.max(0, parseNum(rawOverM, DEFAULT_SETTINGS.overMult));
+    settings.nightMult = rawNightM === "" ? DEFAULT_SETTINGS.nightMult : Math.max(0, parseNum(rawNightM, DEFAULT_SETTINGS.nightMult));
     settings.monthlyGoal = Math.max(0, parseNum(document.getElementById("payMonthlyGoal").value, 0));
     const rawNorm = document.getElementById("normDailyHours").value.trim();
     settings.dailyNorm = rawNorm === "" ? 0 : Math.min(24, Math.max(0, parseNum(rawNorm, 0)));
     settings.customOverRate = document.getElementById("normOverCustomRate").value;
-    const previousExpenseSlots = [settings.expNameSlot0 || t("quickFood"), settings.expNameSlot1 || t("quickCoffee"), settings.expNameSlot2 || t("quickFuel")];
+    const previousExpenseSlots = [settings.expNameSlot0 || t("quickFood"), settings.expNameSlot1 || t("quickCoffee"), settings.expNameSlot2 || t("quickTicket")];
     const nextExpenseSlots = [0, 1, 2].map(i => document.getElementById(`expNameSlot${i}`).value.trim());
     nextExpenseSlots.forEach((name, i) => renameExpenseCategoryEverywhere(previousExpenseSlots[i], name));
     settings.expNameSlot0 = nextExpenseSlots[0];
@@ -4566,9 +4683,9 @@
     settings.expNameSlot2 = nextExpenseSlots[2];
 
     settings.tax20 = document.getElementById("taxIncome20").checked;
-    settings.tax20Pct = Math.min(100, Math.max(0, parseNum(document.getElementById("taxIncomeRate").value, 20)));
+    settings.tax20Pct = Math.min(100, Math.max(0, parseNum(document.getElementById("taxIncomeRate").value, 0)));
     settings.tax2 = document.getElementById("taxPension2").checked;
-    settings.tax2Pct = Math.min(100, Math.max(0, parseNum(document.getElementById("taxPensionRate").value, 2)));
+    settings.tax2Pct = Math.min(100, Math.max(0, parseNum(document.getElementById("taxPensionRate").value, 0)));
     settings.taxBase = "beforeExpenses"; // Personal expenses are not deductible from the taxable earnings base.
     settings.deductExpensesFromPay = document.getElementById("deductExpensesFromPay").checked;
 
@@ -4615,7 +4732,7 @@
   function getStickyWorkMinutes() {
     // Template hours are gross shift duration in manual mode; subtract the
     // configured break exactly once, just as the start/end calculation does.
-    const breakMinutes = Math.max(0, Math.min(1440, Math.round(parseNum(settings.tplBreak ?? 60, 60))));
+    const breakMinutes = Math.max(0, Math.min(1440, Math.round(parseNum(settings.tplBreak ?? 0, 0))));
     if (settings.tplManualMode && settings.tplHours !== undefined && settings.tplHours !== null) {
       return Math.max(0, hhMmNumToMinutes(settings.tplHours) - breakMinutes);
     }
@@ -4660,10 +4777,14 @@
   }
 
   function convertEntryAmountToCurrentCurrency(amount, entry) {
+    const amountValue = Number(amount) || 0;
     const entryCurrency = entry.currency || settings.currency;
+    // Same-currency amounts must remain exact; do not revalue EUR as EUR (or any
+    // other currency as itself) using historical/current FX snapshots.
+    if (entryCurrency === settings.currency) return roundMoney(amountValue);
     const oldRate = Number(entry.fxRateToGel) || (entryCurrency === "€" ? fxRatesInGel.EUR : entryCurrency === "$" ? fxRatesInGel.USD : entryCurrency === "zł" ? fxRatesInGel.PLN : 1) || 1;
     const currentRate = currentCurrencyRateToGel() || 1;
-    return (Number(amount) || 0) * oldRate / currentRate;
+    return roundMoney(amountValue * oldRate / currentRate);
   }
 
   function calculateDayFinancials(type, hoursHhMm, rate, tip = 0, expense = 0, rules = {}, minutesInput = false) {
@@ -4672,16 +4793,16 @@
     // at month payout level, never inside earned income or the tax base.
     const totalMins = minutesInput ? Math.max(0, Math.round(Number(hoursHhMm) || 0)) : hhMmNumToMinutes(hoursHhMm);
     const dailyNorm = rules.dailyNorm ?? settings.dailyNorm;
-    const nightMultRaw = rules.nightMult ?? settings.nightMult ?? 1.2;
-    const overMultRaw = rules.overMult ?? settings.overMult ?? 1.5;
+    const nightMultRaw = rules.nightMult ?? settings.nightMult ?? 0;
+    const overMultRaw = rules.overMult ?? settings.overMult ?? 0;
     const customOverRate = rules.customOverRate ?? settings.customOverRate;
     const normHours = (dailyNorm === "" || dailyNorm === null || dailyNorm === undefined) ? 0 : parseNum(dailyNorm, 0);
     const normMins = normHours > 0 ? Math.round(normHours * 60) : 0;
     const regularMins = normMins > 0 ? Math.min(totalMins, normMins) : totalMins;
     const overtimeMins = normMins > 0 ? Math.max(0, totalMins - normMins) : 0;
     const baseRate = Math.max(0, Number.isFinite(Number(rate)) ? Number(rate) : 0);
-    const nightMult = Math.max(0.01, parseNum(nightMultRaw, 1.2));
-    const overMult = Math.max(0.01, parseNum(overMultRaw, 1.5));
+    const nightMult = Math.max(0, parseNum(nightMultRaw, 0));
+    const overMult = Math.max(0, parseNum(overMultRaw, 0));
     const isNight = type === "night";
     const regularRate = baseRate * (isNight ? nightMult : 1);
     const customRateIsSet = customOverRate !== "" && customOverRate !== null && customOverRate !== undefined;
@@ -5003,7 +5124,8 @@
             ${infoHtml}
           `;
         } else {
-          cell.innerHTML = `<div class="day-top"><span class="day-num">${d}</span></div>`;
+          const hasExpenses = getExpensesForDate(key).length > 0;
+          cell.innerHTML = `<div class="day-top"><span class="day-num">${d}</span>${hasExpenses ? '<span class="expense-day-indicator" title="ხარჯი" aria-label="ხარჯი">🪙</span>' : ''}</div>`;
         }
 
         cell.onclick = () => openDayModal(key, d);
@@ -5030,8 +5152,6 @@
       if (!k.startsWith(monthPrefix)) return;
       const e = entries[k];
       if (e.type === "off") restDays++;
-      const expensesInCurrentCurrency = convertEntryAmountToCurrentCurrency(getEntryExpenseTotal(e), e);
-      totalExpensesCents += moneyToCents(expensesInCurrentCurrency);
       const calc = getEntryCalculation(e);
       const minutes = Number.isInteger(e.workMinutes) ? e.workMinutes : calc.workMinutes;
       if (e.type !== "off" && minutes > 0) {
@@ -5042,6 +5162,12 @@
       } else if (calc.earn || getEntryExpenseTotal(e)) {
         grossEarnCents += moneyToCents(convertEntryAmountToCurrentCurrency(calc.earn, e));
       }
+    });
+
+    const expenseKeys = new Set([...Object.keys(dailyExpenses || {}), ...Object.keys(entries || {})]);
+    expenseKeys.forEach(k => {
+      if (!k.startsWith(monthPrefix)) return;
+      getExpensesForDate(k, entries[k]).forEach(item => { totalExpensesCents += moneyToCents(item.amount); });
     });
 
     const todayStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
@@ -5058,8 +5184,8 @@
     const totalWithBonusCents = grossEarnCents + bonusCents;
     // Personal expenses are never tax-deductible in this app's general-purpose model.
     const taxBaseCents = Math.max(0, totalWithBonusCents);
-    const tax20Cents = settings.tax20 ? Math.round(taxBaseCents * ((settings.tax20Pct ?? 20) / 100)) : 0;
-    const tax2Cents = settings.tax2 ? Math.round(taxBaseCents * ((settings.tax2Pct ?? 2) / 100)) : 0;
+    const tax20Cents = settings.tax20 ? Math.round(taxBaseCents * ((settings.tax20Pct ?? 0) / 100)) : 0;
+    const tax2Cents = settings.tax2 ? Math.round(taxBaseCents * ((settings.tax2Pct ?? 0) / 100)) : 0;
     const advanceCents = moneyToCents(ex.advance || 0);
     const deductExpenses = settings.deductExpensesFromPay !== false;
     const netPayCents = totalWithBonusCents - tax20Cents - tax2Cents - advanceCents - (deductExpenses ? totalExpensesCents : 0);
@@ -5078,6 +5204,15 @@
       netPay: centsToMoney(netPayCents),
       ex
     };
+  }
+
+  function toggleExpensesDeduction() {
+    settings.deductExpensesFromPay = settings.deductExpensesFromPay === false;
+    const checkbox = document.getElementById("deductExpensesFromPay");
+    if (checkbox) checkbox.checked = settings.deductExpensesFromPay;
+    saveSettings();
+    renderCalendar();
+    updateSummary();
   }
 
   function updateSummary() {
@@ -5114,9 +5249,19 @@
     document.getElementById("statOvertime").textContent = `${formatHhMm(res.totalOvertime)} ${t("hoursUnit")}`;
     document.getElementById("statGross").textContent = `${res.totalWithBonus.toFixed(2)} ${c}`;
     document.getElementById("statExpenses").textContent = `-${res.totalExpenses.toFixed(2)} ${c}`;
+    const expenseDeductionStatus = document.getElementById("expensesDeductionStatus");
+    const expenseDeductionButton = document.getElementById("toggleExpensesDeductionBtn");
+    const expensesAreDeducted = settings.deductExpensesFromPay !== false;
+    if (expenseDeductionStatus) {
+      expenseDeductionStatus.textContent = expensesAreDeducted ? t("expensesDeductedStatus") : t("expensesNotDeductedStatus");
+      expenseDeductionStatus.style.fontWeight = expensesAreDeducted ? "800" : "700";
+      expenseDeductionStatus.style.fontStyle = expensesAreDeducted ? "normal" : "italic";
+      expenseDeductionStatus.style.color = expensesAreDeducted ? "var(--text)" : "var(--warning, #b7791f)";
+    }
+    if (expenseDeductionButton) expenseDeductionButton.textContent = t("changeLabel");
 
-    const p1 = settings.tax20Pct ?? 20;
-    const p2 = settings.tax2Pct ?? 2;
+    const p1 = settings.tax20Pct ?? 0;
+    const p2 = settings.tax2Pct ?? 0;
     document.getElementById("lblStatTax1").textContent = `${t("incomeTaxShort")} (${p1}%):`;
     document.getElementById("lblStatTax2").textContent = `${t("pensionTaxShort")} (${p2}%):`;
 
@@ -5168,32 +5313,45 @@
     renderStatsModalContent();
   }
 
+  function normalizeExpenseItems(items) {
+    return (Array.isArray(items) ? items : []).map(x => ({
+      name: String(x?.name || "").trim(),
+      amount: roundMoney(Math.max(0, parseNum(x?.amount, 0)))
+    })).filter(x => x.amount > 0);
+  }
+  function getExpensesForDate(dateKey, legacyEntry = null) {
+    const saved = dailyExpenses?.[dateKey];
+    if (Array.isArray(saved)) return normalizeExpenseItems(saved);
+    // One-time compatibility path for expenses stored inside older day entries.
+    if (Array.isArray(legacyEntry?.expenses)) return normalizeExpenseItems(legacyEntry.expenses);
+    const amount = Math.max(0, parseNum(legacyEntry?.expense, 0));
+    return amount > 0 ? [{ name: String(legacyEntry?.expenseName || "").trim(), amount: roundMoney(amount) }] : [];
+  }
   function getEntryExpenses(entry) {
-    if (Array.isArray(entry?.expenses)) return entry.expenses.map(x => ({ name: String(x.name || "").trim(), amount: Math.max(0, parseNum(x.amount, 0)) })).filter(x => x.name || x.amount > 0);
+    const dateKey = Object.keys(entries).find(key => entries[key] === entry);
+    if (dateKey) return getExpensesForDate(dateKey, entry);
+    if (Array.isArray(entry?.expenses)) return normalizeExpenseItems(entry.expenses);
     const amount = Math.max(0, parseNum(entry?.expense, 0));
-    const name = String(entry?.expenseName || "").trim();
-    return amount > 0 || name ? [{ name: name || t("unnamedExpense"), amount }] : [];
+    return amount > 0 ? [{ name: String(entry?.expenseName || "").trim(), amount: roundMoney(amount) }] : [];
   }
-
   function getEntryExpenseTotal(entry) {
-    return +getEntryExpenses(entry).reduce((sum, x) => sum + x.amount, 0).toFixed(2);
+    return centsToMoney(getEntryExpenses(entry).reduce((sum, x) => sum + moneyToCents(x.amount), 0));
   }
-
   function getDayExpensesList(prefix) {
-    const grouped = new Map();
-    let total = 0;
-    Object.keys(entries).sort().forEach(k => {
-      if (!k.startsWith(prefix)) return;
-      const e = entries[k];
-      getEntryExpenses(e).forEach(item => {
+    const groupedCents = new Map();
+    let totalCents = 0;
+    const allKeys = new Set([...Object.keys(dailyExpenses || {}), ...Object.keys(entries || {})]);
+    [...allKeys].sort().forEach(key => {
+      if (!key.startsWith(prefix)) return;
+      getExpensesForDate(key, entries[key]).forEach(item => {
         const label = item.name || t("unnamedExpense");
-        const amount = convertEntryAmountToCurrentCurrency(item.amount, e);
-        grouped.set(label, (grouped.get(label) || 0) + amount);
-        total += amount;
+        const amountCents = moneyToCents(item.amount); // Expenses are never currency-converted.
+        groupedCents.set(label, (groupedCents.get(label) || 0) + amountCents);
+        totalCents += amountCents;
       });
     });
-    const items = [...grouped.entries()].map(([label, amount]) => ({ label, amount: +amount.toFixed(2) })).sort((a,b) => b.amount-a.amount);
-    return { items, total: +total.toFixed(2) };
+    const items = [...groupedCents.entries()].map(([label, cents]) => ({ label, amount: centsToMoney(cents) })).sort((a,b) => b.amount-a.amount);
+    return { items, total: centsToMoney(totalCents) };
   }
 
   function renderStatsModalContent() {
@@ -5313,18 +5471,18 @@
       document.getElementById("mManualHours").value = existing.manualHours ? formatHhMm(minutesToHhMmNum(existingGrossMinutes)) : "";
       document.getElementById("mCustomRate").value = existing.rate ?? settings.baseRate;
       document.getElementById("mDayTip").value = Number(existing.tip || 0) > 0 ? existing.tip : "";
-      renderDayExpenses(getEntryExpenses(existing));
+      renderDayExpenses(getExpensesForDate(key, existing));
       document.getElementById("mNote").value = existing.note || "";
     } else {
       document.getElementById("mCurrency").value = settings.currency;
       selectShiftType("day");
       setTimeSelects("mStart", settings.tplStart || "09:00");
       setTimeSelects("mEnd", settings.tplEnd || "18:00");
-      document.getElementById("mBreak").value = settings.tplBreak ?? 30;
+      document.getElementById("mBreak").value = settings.tplBreak ?? 0;
       document.getElementById("mManualHours").value = "";
       document.getElementById("mCustomRate").value = settings.baseRate;
       document.getElementById("mDayTip").value = "";
-      renderDayExpenses([]);
+      renderDayExpenses(getExpensesForDate(key));
       document.getElementById("mNote").value = "";
     }
 
@@ -5347,7 +5505,7 @@
   }
 
   function getPrimaryExpenseNames() {
-    return [settings.expNameSlot0 || t("quickFood"), settings.expNameSlot1 || t("quickCoffee"), settings.expNameSlot2 || t("quickFuel")].map(x => String(x || "").trim()).filter(Boolean);
+    return [settings.expNameSlot0 || t("quickFood"), settings.expNameSlot1 || t("quickCoffee"), settings.expNameSlot2 || t("quickTicket")].map(x => String(x || "").trim()).filter(Boolean);
   }
   function getQuickExpenseNames() {
     const base = getPrimaryExpenseNames();
@@ -5368,8 +5526,14 @@
       if (Array.isArray(entry?.expenses)) entry.expenses.forEach(item => { item.name = replace(item.name); });
       if (entry && entry.expenseName) entry.expenseName = replace(entry.expenseName);
     });
+    Object.keys(dailyExpenses || {}).forEach(key => {
+      dailyExpenses[key] = normalizeExpenseItems(dailyExpenses[key]).map(item => ({ ...item, name: replace(item.name) }));
+    });
     if (Array.isArray(modalExpenses)) modalExpenses.forEach(item => { item.name = replace(item.name); });
+    // Persist renamed categories in the independent expense store too.
     persistAppData("wc_entries_v6", entries);
+    persistAppData("wc_expenses_v1", dailyExpenses);
+    persistAppData("wc_settings_v6", settings);
   }
 
   function refreshExpenseLabels() {
@@ -5416,10 +5580,13 @@
     const nameEl = document.getElementById("newExpenseName");
     const amountEl = document.getElementById("newExpenseAmount");
     const name = nameEl.value.trim(); const amount = parseNum(amountEl.value, 0);
-    if (!name || amount <= 0) { showToast(t("expenseNamePlaceholder")); return; }
-    modalExpenses.push({ name, amount: +amount.toFixed(2) });
-    const cats = getQuickExpenseNames(); if (!cats.some(x => x.toLowerCase() === name.toLowerCase())) settings.expenseCategories = [...cats, name];
-    persistAppData("wc_settings_v6", settings);
+    if (!Number.isFinite(amount) || amount <= 0) { showToast("შეიყვანე დადებითი თანხა."); amountEl.focus(); return; }
+    modalExpenses.push({ name, amount: roundMoney(amount) });
+    if (name) {
+      const cats = getQuickExpenseNames();
+      if (!cats.some(x => x.toLowerCase() === name.toLowerCase())) settings.expenseCategories = [...cats, name];
+      persistAppData("wc_settings_v6", settings);
+    }
     nameEl.value = ""; amountEl.value = ""; renderDayExpenses(modalExpenses); updateModalPreview();
   }
   function updateDayExpense(index, field, value) {
@@ -5429,7 +5596,20 @@
     updateModalPreview();
   }
   function removeDayExpense(index) { modalExpenses.splice(index, 1); renderDayExpenses(modalExpenses); updateModalPreview(); }
-  function getModalExpenseTotal() { return +modalExpenses.reduce((sum, x) => sum + Math.max(0, parseNum(x.amount, 0)), 0).toFixed(2); }
+  function getPendingExpenseDraft() {
+    const name = String(document.getElementById("newExpenseName")?.value || "").trim();
+    const amountInput = document.getElementById("newExpenseAmount");
+    const rawAmount = String(amountInput?.value || "").trim();
+    if (!rawAmount) return null;
+    const amount = parseNum(rawAmount, NaN);
+    if (!Number.isFinite(amount) || amount <= 0) return { name, amount: NaN, invalid: true };
+    return { name, amount: roundMoney(amount) };
+  }
+  function getModalExpenseTotal() {
+    const draft = getPendingExpenseDraft();
+    const cents = modalExpenses.reduce((sum, x) => sum + moneyToCents(Math.max(0, parseNum(x.amount, 0))), 0);
+    return centsToMoney(cents + (draft && !draft.invalid ? moneyToCents(draft.amount) : 0));
+  }
   function selectShiftType(type) {
     modalShiftType = type;
     document.querySelectorAll(".shift-option").forEach(btn => btn.classList.toggle("selected", btn.dataset.type === type));
@@ -5498,7 +5678,7 @@
     document.getElementById("mPreviewEarn").textContent = `${fin.earn.toFixed(2)} ${previewCurrency}`;
   }
 
-  function saveDayEntry() {
+  async function saveDayEntry() {
     if (!selectedDateKey) return;
     const start = getTimeFromSelects("mStart");
     const end = getTimeFromSelects("mEnd");
@@ -5510,12 +5690,18 @@
       showToast("ტარიფი და ჩაი უნდა იყოს 0 ან მეტი.");
       return;
     }
-    const expenses = modalExpenses.map(x => ({ name: String(x.name || "").trim(), amount: Math.max(0, parseNum(x.amount, 0)) })).filter(x => x.name && x.amount > 0);
+    // Save the currently typed expense row too; the user must not have to press "+ დამატება" first.
+    const pendingExpense = getPendingExpenseDraft();
+    if (pendingExpense?.invalid) {
+      showToast("შეიყვანე ხარჯის სწორი დადებითი თანხა.");
+      document.getElementById("newExpenseAmount")?.focus();
+      return;
+    }
+    const expenses = normalizeExpenseItems(pendingExpense ? [...modalExpenses, pendingExpense] : modalExpenses);
     const knownCategories = getQuickExpenseNames();
     expenses.forEach(x => { if (!knownCategories.some(n => n.toLowerCase() === x.name.toLowerCase())) knownCategories.push(x.name); });
     settings.expenseCategories = knownCategories;
-    persistAppData("wc_settings_v6", settings);
-    const expense = +expenses.reduce((sum, x) => sum + x.amount, 0).toFixed(2);
+    const expense = centsToMoney(expenses.reduce((sum, x) => sum + moneyToCents(x.amount), 0));
     const expenseName = expenses.length === 1 ? expenses[0].name : "";
     const note = document.getElementById("mNote").value.trim();
     const manualRaw = document.getElementById("mManualHours").value.trim();
@@ -5551,6 +5737,37 @@
       }
     }
     const hrs = modalShiftType === "off" ? 0 : getModalEffectiveHours();
+    // The last explicitly used shift settings become the defaults for future days.
+    // Existing saved days remain snapshots; merely reopening/saving an unchanged day
+    // does not roll the shared defaults backwards.
+    const previousEntry = entries[selectedDateKey];
+    const currentGrossMinutes = manualRaw ? hhMmNumToMinutes(manualRaw) : (() => {
+      const [sh, sm] = start.split(":").map(Number);
+      const [eh, em] = end.split(":").map(Number);
+      let n = eh * 60 + em - (sh * 60 + sm);
+      if (n < 0) n += 1440;
+      return n;
+    })();
+    const previousGrossMinutes = previousEntry
+      ? (Number.isInteger(previousEntry.workMinutes) ? previousEntry.workMinutes : hhMmNumToMinutes(previousEntry.hours || 0)) + Math.max(0, Math.round(parseNum(previousEntry.breakMin ?? 0, 0)))
+      : null;
+    const shiftDefaultsChanged = modalShiftType !== "off" && (!previousEntry ||
+      previousEntry.start !== start || previousEntry.end !== end ||
+      Math.max(0, Math.round(parseNum(previousEntry.breakMin ?? 0, 0))) !== brk ||
+      !!previousEntry.manualHours !== (manualRaw !== "") ||
+      (manualRaw !== "" && previousGrossMinutes !== currentGrossMinutes));
+    const rateDefaultChanged = modalShiftType !== "off" && (!previousEntry || Math.abs(parseNum(previousEntry.rate, 0) - rate) > 0.000001);
+    if (shiftDefaultsChanged) {
+      settings.tplStart = start;
+      settings.tplEnd = end;
+      settings.tplBreak = brk;
+      settings.tplManualMode = manualRaw !== "";
+      settings.tplHours = manualRaw ? minutesToHhMmNum(currentGrossMinutes) : calcNetHours(start, end, brk);
+    }
+    if (rateDefaultChanged) {
+      settings.tplRate = rate;
+      settings.baseRate = rate;
+    }
     entries[selectedDateKey] = {
       type: modalShiftType,
       start,
@@ -5569,10 +5786,18 @@
       fxRateToGel: currencyRateToGel(dayCurrency)
     };
 
-    persistAppData("wc_entries_v6", entries);
-    closeDayModal();
-    renderCalendar();
-    showToast(t("savedToast"));
+    try {
+      dailyExpenses[selectedDateKey] = expenses;
+      await persistAppData("wc_settings_v6", settings);
+      await persistAppData("wc_entries_v6", entries);
+      await persistAppData("wc_expenses_v1", dailyExpenses);
+      closeDayModal();
+      renderCalendar();
+      showToast(t("savedToast"));
+    } catch (err) {
+      console.error("Day entry save failed", err);
+      showToast("შენახვა ვერ მოხერხდა. მონაცემები არ წაიშალა — სცადეთ ხელახლა.");
+    }
   }
 
   function getLocalizedShiftName(type) {
@@ -5770,6 +5995,7 @@
       exportedAt: new Date().toISOString(),
       settings,
       entries,
+      dailyExpenses,
       monthExtras
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -5815,6 +6041,15 @@
             if (entry.expenses !== undefined && (!Array.isArray(entry.expenses) || entry.expenses.some(x => !x || typeof x.name !== "string" || !Number.isFinite(Number(x.amount)) || Number(x.amount) < 0))) throw new Error("Invalid expenses");
           }
         }
+        if (data.dailyExpenses !== undefined) {
+          if (!data.dailyExpenses || typeof data.dailyExpenses !== "object" || Array.isArray(data.dailyExpenses)) throw new Error("Invalid daily expenses");
+          for (const [dateKey, items] of Object.entries(data.dailyExpenses)) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !Array.isArray(items)) throw new Error("Invalid daily expense date");
+            for (const item of items) {
+              if (!item || typeof item !== "object" || !Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0 || (item.name !== undefined && typeof item.name !== "string")) throw new Error("Invalid daily expense item");
+            }
+          }
+        }
         if (data.settings !== undefined && (!data.settings || typeof data.settings !== "object" || Array.isArray(data.settings))) throw new Error("Invalid settings");
         if (data.settings) {
           const allowedCurrencies = ["€", "$", "zł", "₾"];
@@ -5833,7 +6068,7 @@
           if (data.settings.tplHours !== undefined && Number(data.settings.tplHours) > 24) throw new Error("Invalid tplHours");
           if (data.settings.tplBreak !== undefined && Number(data.settings.tplBreak) > 1440) throw new Error("Invalid tplBreak");
           for (const field of ["overMult", "nightMult"]) {
-            if (data.settings[field] !== undefined && Number(data.settings[field]) <= 0) throw new Error(`Invalid settings ${field}`);
+            if (data.settings[field] !== undefined && Number(data.settings[field]) < 0) throw new Error(`Invalid settings ${field}`);
           }
           for (const field of ["tax20Pct", "tax2Pct"]) {
             if (data.settings[field] !== undefined && (Number(data.settings[field]) < 0 || Number(data.settings[field]) > 100)) throw new Error(`Invalid settings ${field}`);
@@ -5858,9 +6093,20 @@
             return [key, copy];
           }));
         }
+        if (data.dailyExpenses) {
+          dailyExpenses = Object.fromEntries(Object.entries(data.dailyExpenses).map(([key, items]) => [key, normalizeExpenseItems(items)]));
+        } else if (data.entries) {
+          // Backward compatibility: reconstruct the independent expense store from older backups.
+          dailyExpenses = Object.fromEntries(Object.entries(entries).map(([key, entry]) => {
+            const items = Array.isArray(entry.expenses) ? normalizeExpenseItems(entry.expenses)
+              : (Number(entry.expense) > 0 ? normalizeExpenseItems([{ name: entry.expenseName || "", amount: entry.expense }]) : []);
+            return [key, items];
+          }).filter(([, items]) => items.length));
+        }
         if (data.monthExtras) monthExtras = data.monthExtras;
         persistAppData("wc_settings_v6", settings);
         persistAppData("wc_entries_v6", entries);
+        persistAppData("wc_expenses_v1", dailyExpenses);
         persistAppData("wc_extras_v6", monthExtras);
         populateTimeSelectors();
         applyTheme();
@@ -5882,29 +6128,84 @@
     reader.readAsText(file);
   }
 
-  function shareMonthlyReport() {
-    const fullName = `${settings.name} ${settings.surname}`.trim();
-    const header = fullName ? `👤 ${fullName} ${settings.position ? "(" + settings.position + ")" : ""}\n` : "";
-    const emp = settings.employer ? `🏢 ${settings.employer}\n` : "";
-    const daysHours = document.getElementById("statDaysHours").textContent;
-    const gross = document.getElementById("statGross").textContent;
-    const net = document.getElementById("statNet").textContent;
-    const gelLine = document.getElementById("fxEarnedGelText").textContent;
-    const statusLine = document.getElementById("paidStatusBtn").textContent;
+  function buildRecordsShareText(includeExpenses) {
+    const prefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-`;
+    const entryKeys = Object.keys(entries || {}).filter(key => key.startsWith(prefix));
+    const expenseOnlyKeys = includeExpenses ? Object.keys(dailyExpenses || {}).filter(key => key.startsWith(prefix)) : [];
+    const keys = [...new Set([...entryKeys, ...expenseOnlyKeys])].sort();
+    const rows = [];
+    let workDays = 0;
+    let restDays = 0;
+    let expenseTotalCents = 0;
+    const currency = settings.currency || "€";
+    const fullName = `${settings.name || ""} ${settings.surname || ""}`.trim();
+    const title = includeExpenses ? t("friendShareTitle") : t("employerShareTitle");
+    const lines = [`📅 ${t("months")[viewMonth]} ${viewYear}`, `📋 ${title}`];
+    if (fullName) lines.push(`👤 ${fullName}`);
+    if (!includeExpenses && settings.employer) lines.push(`🏢 ${settings.employer}`);
+    lines.push("");
 
-    const reportText = `📅 ${document.getElementById("topUserInfo").textContent} — ${t("months")[viewMonth]} ${viewYear}\n` +
-      header + emp +
-      `⏱ ${t("workedDaysHours")} ${daysHours}\n` +
-      `💰 ${t("grossPay")} ${gross}\n` +
-      `✅ ${t("netPay")}: ${net} (${statusLine})\n` +
-      `🇬🇪 ${gelLine}`;
+    keys.forEach(key => {
+      const entry = entries[key];
+      const [yy, mm, dd] = key.split("-").map(Number);
+      const dateLabel = `${String(dd).padStart(2, "0")}.${String(mm).padStart(2, "0")}.${yy}`;
+      if (entry && typeof entry === "object") {
+        if (entry.type === "off") {
+          restDays++;
+          rows.push(`🟦 ${dateLabel} — ${t("restDayLabel")}`);
+        } else {
+          workDays++;
+          const minutes = Number.isInteger(entry.workMinutes)
+            ? entry.workMinutes
+            : hhMmNumToMinutes(entry.hours || (entry.start && entry.end ? calcNetHours(entry.start, entry.end, entry.breakMin ?? 0) : 0));
+          const hoursText = formatHhMm(minutes);
+          const timeText = entry.start && entry.end ? ` (${entry.start}–${entry.end})` : "";
+          rows.push(`🟩 ${dateLabel} — ${t("workDayLabel")}: ${hoursText}${t("hoursUnit")}${timeText}`);
+        }
+      }
+      if (includeExpenses) {
+        const expenses = getExpensesForDate(key, entry || null);
+        if (expenses.length) {
+          if (!entry) rows.push(`📌 ${dateLabel} — ${t("expensesLabel")}`);
+          expenses.forEach(item => {
+            const cents = moneyToCents(item.amount);
+            expenseTotalCents += cents;
+            const purpose = String(item.name || "").trim() || t("unnamedExpense");
+            rows.push(`   💸 ${purpose}: ${centsToMoney(cents).toFixed(2)} ${currency}`);
+          });
+        }
+      }
+    });
 
-    if (navigator.share) {
-      navigator.share({ title: t("appTitle"), text: reportText }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(reportText);
-      showToast(t("copiedToast"));
+    if (!rows.length) return "";
+    lines.push(...rows, "", `📊 ${t("workDayLabel")}: ${workDays} • ${t("restDayLabel")}: ${restDays}`);
+    if (includeExpenses) lines.push(`💸 ${t("expensesLabel")}: ${centsToMoney(expenseTotalCents).toFixed(2)} ${currency}`);
+    lines.push("", `— ${t("appTitle")}`);
+    return lines.join("\n");
+  }
+
+  async function shareRecordsText(text, title) {
+    if (!text) {
+      showToast(t("noRecordsToShare"));
+      return;
     }
+    if (navigator.share) {
+      try { await navigator.share({ title, text }); }
+      catch (err) { if (err?.name !== "AbortError") console.warn("Share failed", err); }
+    } else if (navigator.clipboard?.writeText) {
+      try { await navigator.clipboard.writeText(text); showToast(t("copiedToast")); }
+      catch { showToast(t("shareUnavailable")); }
+    } else {
+      showToast(t("shareUnavailable"));
+    }
+  }
+
+  function shareRecordsForEmployer() {
+    shareRecordsText(buildRecordsShareText(false), t("employerShareTitle"));
+  }
+
+  function shareRecordsForFriend() {
+    shareRecordsText(buildRecordsShareText(true), t("friendShareTitle"));
   }
 
   // მოდალების დახურვა ცარიელ ფონზე (backdrop) დაწკაპებისას

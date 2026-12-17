@@ -1,5 +1,5 @@
 /* Service Worker — versioned app shell with network-first updates and offline fallback. */
-const CACHE_NAME = 'time-money-app-v1-5-1';
+const CACHE_NAME = 'time-money-app-v1-5-7';
 const REQUIRED_SHELL = ['./index.html', './manifest.webmanifest'];
 const OPTIONAL_ASSETS = ['./icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const scopedUrl = path => new URL(path, self.registration.scope).href;
@@ -20,7 +20,7 @@ self.addEventListener('install', event => {
         if (response.ok) await cache.put(url, response);
       } catch (_) { /* Optional icon; do not block install. */ }
     }));
-    // Explicit SKIP_WAITING message from the app is required before activation.
+    // Wait for explicit user consent before activation.
   })());
 });
 
@@ -31,8 +31,15 @@ self.addEventListener('message', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
+    const hadPreviousAppCache = keys.some(key => key.startsWith('time-money-') && key !== CACHE_NAME);
     await Promise.all(keys.filter(key => key.startsWith('time-money-') && key !== CACHE_NAME).map(key => caches.delete(key)));
     await self.clients.claim();
+    // Older app releases did not reload after SKIP_WAITING. Navigate existing
+    // app windows once a previous app cache is replaced so the new HTML is used.
+    if (hadPreviousAppCache) {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      await Promise.all(windows.map(client => client.navigate(client.url).catch(() => null)));
+    }
   })());
 });
 
