@@ -2873,7 +2873,7 @@
   })();
 
   // Version/update layer only. Core calendar, calculations, storage schema and branding remain unchanged.
-  const APP_VERSION = "1.5.8";
+  const APP_VERSION = "1.5.9";
   const VERSION_DEFER_KEY = "wc_update_defer_v1";
   let latestAvailableVersion = null;
   let versionCheckBusy = false;
@@ -3202,6 +3202,7 @@
       changeLabel: "შეცვლა",
       employerShareTitle: "დამსაქმებლისთვის",
       friendShareTitle: "მეგობრისთვის",
+      recipientEmployerPrompt: "შეიყვანეთ უფროსის სახელი:", recipientFriendPrompt: "შეიყვანეთ მეგობრის სახელი:", recipientLabel: "მიმღები", totalWorkedLabel: "სულ ნამუშევარი", earnedAmountLabel: "გამომუშავებული თანხა", workDaysLabel: "ნამუშევარი დღეები", restDaysLabel: "დასვენების დღეები",
       workDayLabel: "სამუშაო დღე",
       restDayLabel: "დასვენება",
       expensesLabel: "ხარჯები",
@@ -3388,6 +3389,7 @@
       changeLabel: "Ändern",
       employerShareTitle: "Für Arbeitgeber",
       friendShareTitle: "Für Freunde",
+      recipientEmployerPrompt: "Name des Vorgesetzten eingeben:", recipientFriendPrompt: "Name des Freundes eingeben:", recipientLabel: "Empfänger", totalWorkedLabel: "Gesamtarbeitszeit", earnedAmountLabel: "Verdienter Betrag", workDaysLabel: "Arbeitstage", restDaysLabel: "Ruhetage",
       workDayLabel: "Arbeitstag",
       restDayLabel: "Ruhetag",
       expensesLabel: "Ausgaben",
@@ -3574,6 +3576,7 @@
       changeLabel: "Change",
       employerShareTitle: "For Employer",
       friendShareTitle: "For Friend",
+      recipientEmployerPrompt: "Enter your supervisor’s name:", recipientFriendPrompt: "Enter your friend’s name:", recipientLabel: "Recipient", totalWorkedLabel: "Total worked", earnedAmountLabel: "Amount earned", workDaysLabel: "Work days", restDaysLabel: "Rest days",
       workDayLabel: "Workday",
       restDayLabel: "Rest day",
       expensesLabel: "Expenses",
@@ -3760,6 +3763,7 @@
       changeLabel: "Изменить",
       employerShareTitle: "Для работодателя",
       friendShareTitle: "Для друга",
+      recipientEmployerPrompt: "Введите имя руководителя:", recipientFriendPrompt: "Введите имя друга:", recipientLabel: "Получатель", totalWorkedLabel: "Всего отработано", earnedAmountLabel: "Заработанная сумма", workDaysLabel: "Рабочие дни", restDaysLabel: "Выходные дни",
       workDayLabel: "Рабочий день",
       restDayLabel: "Выходной",
       expensesLabel: "Расходы",
@@ -3946,6 +3950,7 @@
       changeLabel: "Αλλαγή",
       employerShareTitle: "Για εργοδότη",
       friendShareTitle: "Για φίλο",
+      recipientEmployerPrompt: "Πληκτρολογήστε το όνομα του προϊσταμένου:", recipientFriendPrompt: "Πληκτρολογήστε το όνομα του φίλου:", recipientLabel: "Παραλήπτης", totalWorkedLabel: "Συνολικός χρόνος εργασίας", earnedAmountLabel: "Ποσό που κερδήθηκε", workDaysLabel: "Εργάσιμες ημέρες", restDaysLabel: "Ημέρες ανάπαυσης",
       workDayLabel: "Εργάσιμη ημέρα",
       restDayLabel: "Ημέρα ανάπαυσης",
       expensesLabel: "Έξοδα",
@@ -6229,58 +6234,50 @@
     return { mode, year, month, start, end, label: `${t("months")[month]} ${year}` };
   }
 
-  function collectShareReport(includeExpenses) {
+  function collectShareReport(includeExpenses, recipientName = "") {
     const period = getSharePeriod();
     const keys = [...new Set([
       ...Object.keys(entries || {}),
       ...(includeExpenses ? Object.keys(dailyExpenses || {}) : [])
     ])].filter(key => key >= period.start && key <= period.end).sort();
-    const lines = [];
-    const rows = [];
     let workDays = 0, restDays = 0, totalMinutes = 0, earnedCents = 0, expenseTotalCents = 0;
     const currency = settings.currency || "€";
     const fullName = `${settings.name || ""} ${settings.surname || ""}`.trim();
     const title = includeExpenses ? t("friendShareTitle") : t("employerShareTitle");
-    lines.push(`📅 ${period.label}`, `📋 ${title}`);
-    if (includeExpenses && fullName) lines.push(`👤 ${fullName}`);
-    lines.push("");
 
     keys.forEach(key => {
       const entry = entries[key];
-      const [yy, mm, dd] = key.split("-").map(Number);
-      const dateLabel = `${String(dd).padStart(2, "0")}.${String(mm).padStart(2, "0")}.${yy}`;
       if (entry && typeof entry === "object") {
         if (entry.type === "off") {
           restDays++;
-          rows.push(`🟦 ${dateLabel} — ${t("restDayLabel")}`);
         } else {
           workDays++;
           const minutes = Number.isInteger(entry.workMinutes) ? entry.workMinutes : hhMmNumToMinutes(entry.hours || (entry.start && entry.end ? calcNetHours(entry.start, entry.end, entry.breakMin ?? 0) : 0));
           totalMinutes += Math.max(0, minutes);
           const earned = Number(getEntryCalculatedEarn(entry)) || 0;
           earnedCents += moneyToCents(earned);
-          const hoursText = formatMinutesDuration(minutes);
-          const timeText = entry.start && entry.end ? ` (${entry.start}–${entry.end})` : "";
-          rows.push(`🟩 ${dateLabel} — ${t("workDayLabel")}: ${hoursText}${t("hoursUnit")}${timeText}`);
         }
       }
       if (includeExpenses) {
         const expenses = getExpensesForDate(key, entry || null);
-        if (expenses.length) {
-          if (!entry) rows.push(`📌 ${dateLabel} — ${t("expensesLabel")}`);
-          expenses.forEach(item => {
-            const cents = moneyToCents(item.amount);
-            expenseTotalCents += cents;
-            rows.push(`   💸 ${String(item.name || "").trim() || t("unnamedExpense")}: ${centsToMoney(cents).toFixed(2)} ${currency}`);
-          });
-        }
+        expenses.forEach(item => { expenseTotalCents += moneyToCents(item.amount); });
       }
     });
-    if (!rows.length) return null;
-    lines.push(...rows, "", `📊 ${t("workDayLabel")}: ${workDays} • ${t("restDayLabel")}: ${restDays}`, `⏱️ სულ ნამუშევარი: ${formatMinutesDuration(totalMinutes)}`, `💰 გამომუშავებული თანხა: ${centsToMoney(earnedCents).toFixed(2)} ${currency}`);
+
+    if (!workDays && !restDays && !expenseTotalCents) return null;
+    const lines = [`📅 ${period.label}`, `📋 ${title}`];
+    if (recipientName) lines.push(`👤 ${t("recipientLabel")}: ${recipientName}`);
+    if (includeExpenses && fullName) lines.push(`🧾 ${fullName}`);
+    lines.push(
+      "",
+      `🟩 ${t("workDaysLabel")}: ${workDays}`,
+      `🟦 ${t("restDaysLabel")}: ${restDays}`,
+      `⏱️ სულ ნამუშევარი: ${formatMinutesDuration(totalMinutes)}`,
+      `💰 ${t("earnedAmountLabel") || "გამომუშავებული თანხა"}: ${centsToMoney(earnedCents).toFixed(2)} ${currency}`
+    );
     if (includeExpenses) lines.push(`💸 ${t("expensesLabel")}: ${centsToMoney(expenseTotalCents).toFixed(2)} ${currency}`);
     lines.push("", `— ${t("appTitle")}`);
-    return { text: lines.join("\n"), period, rows, workDays, restDays, totalMinutes, earnedCents, expenseTotalCents, currency, includeExpenses, title, fullName };
+    return { text: lines.join("\n"), period, rows: [], workDays, restDays, totalMinutes, earnedCents, expenseTotalCents, currency, includeExpenses, title, fullName, recipientName };
   }
 
   function buildRecordsShareText(includeExpenses) {
@@ -6288,12 +6285,15 @@
   }
 
   function exportRecordsPDF(includeExpenses) {
-    const report = collectShareReport(includeExpenses);
+    const promptText = includeExpenses ? t("recipientFriendPrompt") : t("recipientEmployerPrompt");
+    const recipientName = (window.prompt(promptText) || "").trim();
+    const report = collectShareReport(includeExpenses, recipientName);
     if (!report) { showToast(t("noRecordsToShare")); return; }
     const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-    const detailRows = report.rows.map(row => `<tr><td>${escapeHtml(row.replace(/^[^ ]+\s/, ""))}</td></tr>`).join("");
-    const summary = `<p>სამუშაო დღეები: ${report.workDays} · დასვენების დღეები: ${report.restDays}</p><p>სულ ნამუშევარი: ${formatMinutesDuration(report.totalMinutes)}</p><p><strong>გამომუშავებული თანხა: ${(centsToMoney(report.earnedCents)).toFixed(2)} ${escapeHtml(report.currency)}</strong></p>${includeExpenses ? `<p>ხარჯები: ${centsToMoney(report.expenseTotalCents).toFixed(2)} ${escapeHtml(report.currency)}</p>` : ""}`;
-    const html = `<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(report.title)}</title><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1{font-size:20px}table{width:100%;border-collapse:collapse;margin:20px 0}td{padding:7px;border-bottom:1px solid #ddd}p{margin:8px 0}@media print{button{display:none}body{margin:12mm}}</style></head><body><button onclick="window.print()">PDF-ად შენახვა / ბეჭდვა</button><h1>${escapeHtml(report.title)}</h1><p>${escapeHtml(report.period.label)}</p>${includeExpenses && report.fullName ? `<p>${escapeHtml(report.fullName)}</p>` : ""}${summary}<table>${detailRows}</table><script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`;
+    const summary = `<p>${escapeHtml(t("workDaysLabel"))}: ${report.workDays}</p><p>${escapeHtml(t("restDaysLabel"))}: ${report.restDays}</p><p>${escapeHtml(t("totalWorkedLabel") || "სულ ნამუშევარი")}: ${formatMinutesDuration(report.totalMinutes)}</p><p><strong>${escapeHtml(t("earnedAmountLabel") || "გამომუშავებული თანხა")}: ${centsToMoney(report.earnedCents).toFixed(2)} ${escapeHtml(report.currency)}</strong></p>${includeExpenses ? `<p>${escapeHtml(t("expensesLabel"))}: ${centsToMoney(report.expenseTotalCents).toFixed(2)} ${escapeHtml(report.currency)}</p>` : ""}`;
+    const sender = includeExpenses && report.fullName ? `<p>${escapeHtml(report.fullName)}</p>` : "";
+    const recipient = recipientName ? `<p>${escapeHtml(t("recipientLabel"))}: ${escapeHtml(recipientName)}</p>` : "";
+    const html = `<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(report.title)}</title><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1{font-size:20px}p{margin:10px 0}@media print{button{display:none}body{margin:12mm}}</style></head><body><button onclick="window.print()">PDF-ად შენახვა / ბეჭდვა</button><h1>${escapeHtml(report.title)}</h1><p>${escapeHtml(report.period.label)}</p>${recipient}${sender}${summary}<script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`;
     const win = window.open("", "_blank");
     if (!win) { showToast("PDF-ის ფანჯარა დაიბლოკა. დაუშვით ამომხტარი ფანჯარა."); return; }
     win.document.open(); win.document.write(html); win.document.close();
@@ -6316,11 +6316,15 @@
   }
 
   function shareRecordsForEmployer() {
-    shareRecordsText(buildRecordsShareText(false), t("employerShareTitle"));
+    const recipientName = (window.prompt(t("recipientEmployerPrompt")) || "").trim();
+    const report = collectShareReport(false, recipientName);
+    shareRecordsText(report?.text || "", t("employerShareTitle"));
   }
 
   function shareRecordsForFriend() {
-    shareRecordsText(buildRecordsShareText(true), t("friendShareTitle"));
+    const recipientName = (window.prompt(t("recipientFriendPrompt")) || "").trim();
+    const report = collectShareReport(true, recipientName);
+    shareRecordsText(report?.text || "", t("friendShareTitle"));
   }
 
   // მოდალების დახურვა ცარიელ ფონზე (backdrop) დაწკაპებისას
