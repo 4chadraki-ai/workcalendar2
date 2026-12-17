@@ -2504,6 +2504,7 @@
       <hr style="border:none; border-top:1px solid var(--border); margin:4px 0;">
 
       <button class="action-btn secondary" onclick="exportFullBackupJSON()">💾 <span data-i18n="fullBackupBtn">სრული სარეზერვო ასლი (JSON)</span></button>
+      <button class="action-btn secondary" onclick="restorePreUpdateBackup()">↩️ განახლების სარეზერვო ასლის აღდგენა</button>
       <div class="field-group">
         <label data-i18n="restoreJsonLabel">სარეზერვო ასლის (JSON) აღდგენა</label>
         <input type="file" accept=".json" onchange="importFullBackupJSON(event)">
@@ -2512,8 +2513,11 @@
       <hr style="border:none; border-top:1px solid var(--border); margin:4px 0;">
 
       <div class="sc-title" data-i18n="shareReportBtn" style="margin:2px 0 8px 0;">ჩანაწერების გაზიარება</div>
+      <div class="field-group"><label for="sharePeriodSelect" data-i18n="sharePeriodLabel">ანგარიშის პერიოდი</label><select id="sharePeriodSelect"><option value="current" data-i18n="sharePeriodCurrent">მიმდინარე თვე</option><option value="previous" data-i18n="sharePeriodPrevious">წინა თვე</option><option value="year" data-i18n="sharePeriodYear">მთელი წელი</option></select></div>
       <button class="action-btn" onclick="shareRecordsForEmployer()">👷 <span data-i18n="shareEmployerBtn">დამსაქმებლისთვის — სამუშაო/დასვენება</span></button>
       <button class="action-btn secondary" onclick="shareRecordsForFriend()">🤝 <span data-i18n="shareFriendBtn">მეგობრისთვის — ხარჯებით</span></button>
+      <button class="action-btn secondary" onclick="exportRecordsPDF(false)">📄 <span data-i18n="pdfEmployer">PDF — დამსაქმებლისთვის</span></button>
+      <button class="action-btn secondary" onclick="exportRecordsPDF(true)">📄 <span data-i18n="pdfFriend">PDF — მეგობრისთვის (ხარჯებით)</span></button>
     </div>
 
     <div class="settings-subpage" id="subpage6">
@@ -2869,7 +2873,7 @@
   })();
 
   // Version/update layer only. Core calendar, calculations, storage schema and branding remain unchanged.
-  const APP_VERSION = "1.5.7";
+  const APP_VERSION = "1.5.8";
   const VERSION_DEFER_KEY = "wc_update_defer_v1";
   let latestAvailableVersion = null;
   let versionCheckBusy = false;
@@ -2940,6 +2944,36 @@
     }
   }
 
+  async function restorePreUpdateBackup() {
+    if (!confirm("განახლებამდე შექმნილი სარეზერვო ასლიდან აღდგენა ჩაანაცვლებს მიმდინარე მონაცემებს. გაგრძელება?")) return;
+    try {
+      const backup = await dbGet("wc_pre_update_backup");
+      if (!backup || !backup.settings || !backup.entries || !backup.monthExtras) {
+        showToast("განახლების სარეზერვო ასლი ვერ მოიძებნა ან არასრულია.");
+        return;
+      }
+      settings = { ...DEFAULT_SETTINGS, ...backup.settings, schemaVersion: DATA_SCHEMA_VERSION };
+      entries = backup.entries || {};
+      dailyExpenses = backup.dailyExpenses || {};
+      monthExtras = backup.monthExtras || {};
+      fxRatesInGel = backup.fxRates || fxRatesInGel;
+      fxLastSync = backup.fxSyncTime || fxLastSync;
+      await Promise.all([
+        persistAppData("wc_settings_v6", settings),
+        persistAppData("wc_entries_v6", entries),
+        persistAppData("wc_expenses_v1", dailyExpenses),
+        persistAppData("wc_extras_v6", monthExtras),
+        persistAppData("wc_fx_rates_v2", fxRatesInGel),
+        persistAppData("wc_fx_sync_time", fxLastSync)
+      ]);
+      showToast("სარეზერვო ასლი აღდგა. აპი გადაიტვირთება.");
+      setTimeout(() => location.reload(), 500);
+    } catch (err) {
+      console.error("Pre-update backup restore failed:", err);
+      showToast("სარეზერვო ასლის აღდგენა ვერ მოხერხდა.");
+    }
+  }
+
   async function applyAppUpdate() {
     const btn = document.getElementById("versionUpdateNowBtn");
     if (btn) { btn.disabled = true; btn.textContent = "ინახება…"; }
@@ -2998,8 +3032,27 @@
 
   document.getElementById("versionUpdateNowBtn")?.addEventListener("click", applyAppUpdate);
   document.getElementById("versionUpdateLaterBtn")?.addEventListener("click", deferAppUpdate);
-  window.addEventListener("focus", () => checkAppVersion(false));
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkAppVersion(false); });
+  window.addEventListener("focus", () => {
+    checkAppVersion(false);
+    fetchLiveFxRates(false);
+  });
+  window.addEventListener("online", () => {
+    checkAppVersion(false);
+    fetchLiveFxRates(false);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      checkAppVersion(false);
+      fetchLiveFxRates(false);
+    }
+  });
+  // Recheck while the installed app remains open; avoid background polling.
+  setInterval(() => {
+    if (document.visibilityState === "visible" && navigator.onLine) {
+      checkAppVersion(false);
+      fetchLiveFxRates(false);
+    }
+  }, 6 * 60 * 60 * 1000);
 
   function parseNum(val, fallback = 0) {
     if (val === null || val === undefined) return fallback;
@@ -3143,6 +3196,7 @@
       fullBackupBtn: "სრული სარეზერვო ასლი (JSON)",
       restoreJsonLabel: "სარეზერვო ასლის (JSON) აღდგენა",
       shareReportBtn: "ჩანაწერების გაზიარება",
+      sharePeriodLabel: "ანგარიშის პერიოდი", sharePeriodCurrent: "მიმდინარე თვე", sharePeriodPrevious: "წინა თვე", sharePeriodYear: "მთელი წელი", pdfEmployer: "PDF — დამსაქმებლისთვის", pdfFriend: "PDF — მეგობრისთვის (ხარჯებით)",
       shareEmployerBtn: "დამსაქმებლისთვის — სამუშაო/დასვენება",
       shareFriendBtn: "მეგობრისთვის — ხარჯებით",
       changeLabel: "შეცვლა",
@@ -3328,6 +3382,7 @@
       fullBackupBtn: "Vollständiges Backup (JSON)",
       restoreJsonLabel: "Backup (JSON) wiederherstellen",
       shareReportBtn: "Einträge teilen",
+      sharePeriodLabel: "Berichtszeitraum", sharePeriodCurrent: "Aktueller Monat", sharePeriodPrevious: "Vorheriger Monat", sharePeriodYear: "Ganzes Jahr", pdfEmployer: "PDF — Arbeitgeber", pdfFriend: "PDF — Freund (mit Ausgaben)",
       shareEmployerBtn: "Für Arbeitgeber — Arbeit/Frei",
       shareFriendBtn: "Für Freunde — mit Ausgaben",
       changeLabel: "Ändern",
@@ -3513,6 +3568,7 @@
       fullBackupBtn: "Full Backup (JSON)",
       restoreJsonLabel: "Restore Backup (JSON)",
       shareReportBtn: "Share Records",
+      sharePeriodLabel: "Report period", sharePeriodCurrent: "Current month", sharePeriodPrevious: "Previous month", sharePeriodYear: "Full year", pdfEmployer: "PDF — Employer", pdfFriend: "PDF — Friend (with expenses)",
       shareEmployerBtn: "For Employer — Work/Rest",
       shareFriendBtn: "For Friend — with Expenses",
       changeLabel: "Change",
@@ -3698,6 +3754,7 @@
       fullBackupBtn: "Полная резервная копия (JSON)",
       restoreJsonLabel: "Восстановить копию (JSON)",
       shareReportBtn: "Поделиться записями",
+      sharePeriodLabel: "Период отчёта", sharePeriodCurrent: "Текущий месяц", sharePeriodPrevious: "Предыдущий месяц", sharePeriodYear: "Весь год", pdfEmployer: "PDF — работодателю", pdfFriend: "PDF — другу (с расходами)",
       shareEmployerBtn: "Работодателю — работа/отдых",
       shareFriendBtn: "Другу — с расходами",
       changeLabel: "Изменить",
@@ -3883,6 +3940,7 @@
       fullBackupBtn: "Πλήρες αντίγραφο (JSON)",
       restoreJsonLabel: "Επαναφορά αντιγράφου (JSON)",
       shareReportBtn: "Κοινοποίηση εγγραφών",
+      sharePeriodLabel: "Περίοδος αναφοράς", sharePeriodCurrent: "Τρέχων μήνας", sharePeriodPrevious: "Προηγούμενος μήνας", sharePeriodYear: "Ολόκληρο έτος", pdfEmployer: "PDF — εργοδότης", pdfFriend: "PDF — φίλος (με έξοδα)",
       shareEmployerBtn: "Για εργοδότη — εργασία/ρεπό",
       shareFriendBtn: "Για φίλο — με έξοδα",
       changeLabel: "Αλλαγή",
@@ -3995,10 +4053,12 @@
     }
   }
 
+  // Rates are GEL per one unit of foreign currency. No fabricated defaults:
+  // an empty value means the official source has not supplied a rate yet.
   let fxRatesInGel = safeReadLocalStorage("wc_fx_rates_v2", null) || {
-    EUR: 2.95,
-    USD: 2.72,
-    PLN: 0.68
+    EUR: 0,
+    USD: 0,
+    PLN: 0
   };
   let fxLastSync = safeReadLocalStorage("wc_fx_sync_time", "--:--", true);
   let fxReversed = false;
@@ -4224,29 +4284,52 @@
     if (btn) btn.classList.add("spinning");
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
       let res;
-      try { res = await fetch("https://open.er-api.com/v6/latest/GEL", { signal: controller.signal, cache: "no-store" }); }
-      finally { clearTimeout(timeoutId); }
-      if (!res.ok) throw new Error(`FX request failed: HTTP ${res.status}`);
-      const data = await res.json();
-      if (data?.result !== "success" || !data?.rates) throw new Error("FX response is invalid");
-      if (data && data.rates) {
-        ["EUR", "USD", "PLN"].forEach(code => {
-          if (data.rates[code]) {
-            fxRatesInGel[code] = +(1 / data.rates[code]).toFixed(4);
-          }
+      try {
+        res = await fetch("https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/en/json/", {
+          signal: controller.signal,
+          cache: "no-store",
+          headers: { "Accept": "application/json" }
         });
-        const now = new Date();
-        fxLastSync = now.toISOString();
-        persistAppData("wc_fx_rates_v2", fxRatesInGel);
-        persistAppData("wc_fx_sync_time", fxLastSync);
-        renderFxPanel();
-        if (isManual) showToast(t("fxUpdatedToast"));
+      } finally { clearTimeout(timeoutId); }
+      if (!res.ok) throw new Error(`NBG FX request failed: HTTP ${res.status}`);
+      const payload = await res.json();
+      const rateSet = Array.isArray(payload) ? payload[0] : payload;
+      if (!rateSet || !Array.isArray(rateSet.currencies)) throw new Error("NBG FX response is invalid");
+
+      const nextRates = {};
+      const receivedCodes = new Set();
+      ["EUR", "USD", "PLN"].forEach(code => {
+        const item = rateSet.currencies.find(row => row && String(row.code).toUpperCase() === code);
+        const rate = Number(item?.rate);
+        const quantity = Number(item?.quantity);
+        if (Number.isFinite(rate) && rate > 0 && Number.isFinite(quantity) && quantity > 0) {
+          nextRates[code] = +(rate / quantity).toFixed(6);
+          receivedCodes.add(code);
+        }
+      });
+      // Never label a partial API response as a complete refresh by silently
+      // retaining one or more old rates from the previous cache.
+      if (!["EUR", "USD", "PLN"].every(code => receivedCodes.has(code))) {
+        throw new Error("NBG response does not contain all required currency rates");
       }
+
+      fxRatesInGel = nextRates;
+      // Save the provider's effective date as well as the local successful-fetch time.
+      const effectiveDate = rateSet.date || rateSet.currencies.find(x => x?.validFromDate)?.validFromDate || null;
+      fxLastSync = new Date().toISOString();
+      await Promise.all([
+        persistAppData("wc_fx_rates_v2", fxRatesInGel),
+        persistAppData("wc_fx_sync_time", fxLastSync),
+        ...(effectiveDate ? [persistAppData("wc_fx_valid_from", effectiveDate)] : [])
+      ]);
+      renderFxPanel();
+      if (isManual) showToast("ეროვნული ბანკის კურსები განახლდა.");
     } catch (err) {
-      console.warn("FX update failed; cached rates remain active", err);
-      if (isManual) showToast("კურსის განახლება ვერ მოხერხდა — გამოიყენება შენახული კურსი.");
+      console.warn("NBG FX update failed; cached official rates remain active", err);
+      if (isManual) showToast("კურსის განახლება ვერ მოხერხდა — ნაჩვენებია ბოლო შენახული კურსი.");
+      renderFxPanel();
     } finally {
       if (btn) setTimeout(() => btn.classList.remove("spinning"), 400);
     }
@@ -4268,13 +4351,11 @@
 
     const listEl = document.getElementById("fxListGrid");
     listEl.innerHTML = order.map(code => {
-      const rateGel = fxRatesInGel[code] || 1;
-      let displayVal = "";
-      if (!fxReversed) {
-        displayVal = rateGel.toFixed(2) + " ₾";
-      } else {
-        const inv = 1 / rateGel;
-        displayVal = inv.toFixed(2);
+      const rateGel = Number(fxRatesInGel[code]);
+      let displayVal = "—";
+      if (Number.isFinite(rateGel) && rateGel > 0) {
+        if (!fxReversed) displayVal = rateGel.toFixed(2) + " ₾";
+        else displayVal = (1 / rateGel).toFixed(2);
       }
       return `
         <div class="fx-item">
@@ -4287,21 +4368,21 @@
       `;
     }).join("");
 
-    let gelAmount = currentNetPay;
-    if (settings.currency === "€") {
-      gelAmount = currentNetPay * (fxRatesInGel.EUR || 2.95);
-    } else if (settings.currency === "$" ) {
-      gelAmount = currentNetPay * (fxRatesInGel.USD || 2.72);
-    } else if (settings.currency === "zł") {
-      gelAmount = currentNetPay * (fxRatesInGel.PLN || 0.68);
-    }
-    document.getElementById("fxEarnedGelText").textContent = `${t("earnedInGel")} ${gelAmount.toFixed(2)} ₾`;
+    let rateForPay = 1;
+    if (settings.currency === "€") rateForPay = Number(fxRatesInGel.EUR) || 0;
+    else if (settings.currency === "$" ) rateForPay = Number(fxRatesInGel.USD) || 0;
+    else if (settings.currency === "zł") rateForPay = Number(fxRatesInGel.PLN) || 0;
+    const gelText = rateForPay > 0 ? `${(currentNetPay * rateForPay).toFixed(2)} ₾` : "—";
+    document.getElementById("fxEarnedGelText").textContent = `${t("earnedInGel")} ${gelText}`;
     const fxDate = fxLastSync && fxLastSync !== "--:--" ? new Date(fxLastSync) : null;
     const fxValid = fxDate && Number.isFinite(fxDate.getTime());
     const fxAgeHours = fxValid ? (Date.now() - fxDate.getTime()) / 3600000 : Infinity;
     const fxStamp = fxValid ? fxDate.toLocaleString() : (fxLastSync || "--:--");
     const fxIsStale = !fxValid || fxAgeHours > 24;
-    document.getElementById("fxSyncTimeText").textContent = `↻ ${fxStamp}${fxIsStale ? " · " + t("fxOldRate") : ""}`;
+    const hasRates = ["EUR", "USD", "PLN"].every(code => Number(fxRatesInGel[code]) > 0);
+    document.getElementById("fxSyncTimeText").textContent = hasRates
+      ? `↻ ${fxStamp} · NBG${fxIsStale ? " · " + t("fxOldRate") : ""}`
+      : "კურსი ჯერ არ ჩამოტვირთულა";
   }
 
   function populateTimeSelectors() {
@@ -4715,6 +4796,14 @@
 
   function formatHhMm(val) {
     const mins = hhMmNumToMinutes(val);
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${h}.${String(m).padStart(2, "0")}`;
+  }
+  // Share/report totals are already integer minutes; do not pass them through
+  // the legacy HH.MM parser (which would interpret 600 as 600 hours).
+  function formatMinutesDuration(totalMinutes) {
+    const mins = Math.max(0, Math.round(Number(totalMinutes) || 0));
     const h = Math.floor(mins / 60);
     const m = mins % 60;
     return `${h}.${String(m).padStart(2, "0")}`;
@@ -6128,21 +6217,32 @@
     reader.readAsText(file);
   }
 
-  function buildRecordsShareText(includeExpenses) {
-    const prefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-`;
-    const entryKeys = Object.keys(entries || {}).filter(key => key.startsWith(prefix));
-    const expenseOnlyKeys = includeExpenses ? Object.keys(dailyExpenses || {}).filter(key => key.startsWith(prefix)) : [];
-    const keys = [...new Set([...entryKeys, ...expenseOnlyKeys])].sort();
+  function getSharePeriod() {
+    const mode = document.getElementById("sharePeriodSelect")?.value || "current";
+    const now = new Date();
+    let year = now.getFullYear(), month = now.getMonth();
+    if (mode === "previous") { month--; if (month < 0) { month = 11; year--; } }
+    if (mode === "year") return { mode, year, start: `${year}-01-01`, end: `${year}-12-31`, label: `${year}` };
+    const start = `${year}-${String(month + 1).padStart(2, "0")}-01`;
+    const endDay = new Date(year, month + 1, 0).getDate();
+    const end = `${year}-${String(month + 1).padStart(2, "0")}-${String(endDay).padStart(2, "0")}`;
+    return { mode, year, month, start, end, label: `${t("months")[month]} ${year}` };
+  }
+
+  function collectShareReport(includeExpenses) {
+    const period = getSharePeriod();
+    const keys = [...new Set([
+      ...Object.keys(entries || {}),
+      ...(includeExpenses ? Object.keys(dailyExpenses || {}) : [])
+    ])].filter(key => key >= period.start && key <= period.end).sort();
+    const lines = [];
     const rows = [];
-    let workDays = 0;
-    let restDays = 0;
-    let expenseTotalCents = 0;
+    let workDays = 0, restDays = 0, totalMinutes = 0, earnedCents = 0, expenseTotalCents = 0;
     const currency = settings.currency || "€";
     const fullName = `${settings.name || ""} ${settings.surname || ""}`.trim();
     const title = includeExpenses ? t("friendShareTitle") : t("employerShareTitle");
-    const lines = [`📅 ${t("months")[viewMonth]} ${viewYear}`, `📋 ${title}`];
-    if (fullName) lines.push(`👤 ${fullName}`);
-    if (!includeExpenses && settings.employer) lines.push(`🏢 ${settings.employer}`);
+    lines.push(`📅 ${period.label}`, `📋 ${title}`);
+    if (includeExpenses && fullName) lines.push(`👤 ${fullName}`);
     lines.push("");
 
     keys.forEach(key => {
@@ -6155,10 +6255,11 @@
           rows.push(`🟦 ${dateLabel} — ${t("restDayLabel")}`);
         } else {
           workDays++;
-          const minutes = Number.isInteger(entry.workMinutes)
-            ? entry.workMinutes
-            : hhMmNumToMinutes(entry.hours || (entry.start && entry.end ? calcNetHours(entry.start, entry.end, entry.breakMin ?? 0) : 0));
-          const hoursText = formatHhMm(minutes);
+          const minutes = Number.isInteger(entry.workMinutes) ? entry.workMinutes : hhMmNumToMinutes(entry.hours || (entry.start && entry.end ? calcNetHours(entry.start, entry.end, entry.breakMin ?? 0) : 0));
+          totalMinutes += Math.max(0, minutes);
+          const earned = Number(getEntryCalculatedEarn(entry)) || 0;
+          earnedCents += moneyToCents(earned);
+          const hoursText = formatMinutesDuration(minutes);
           const timeText = entry.start && entry.end ? ` (${entry.start}–${entry.end})` : "";
           rows.push(`🟩 ${dateLabel} — ${t("workDayLabel")}: ${hoursText}${t("hoursUnit")}${timeText}`);
         }
@@ -6170,18 +6271,32 @@
           expenses.forEach(item => {
             const cents = moneyToCents(item.amount);
             expenseTotalCents += cents;
-            const purpose = String(item.name || "").trim() || t("unnamedExpense");
-            rows.push(`   💸 ${purpose}: ${centsToMoney(cents).toFixed(2)} ${currency}`);
+            rows.push(`   💸 ${String(item.name || "").trim() || t("unnamedExpense")}: ${centsToMoney(cents).toFixed(2)} ${currency}`);
           });
         }
       }
     });
-
-    if (!rows.length) return "";
-    lines.push(...rows, "", `📊 ${t("workDayLabel")}: ${workDays} • ${t("restDayLabel")}: ${restDays}`);
+    if (!rows.length) return null;
+    lines.push(...rows, "", `📊 ${t("workDayLabel")}: ${workDays} • ${t("restDayLabel")}: ${restDays}`, `⏱️ სულ ნამუშევარი: ${formatMinutesDuration(totalMinutes)}`, `💰 გამომუშავებული თანხა: ${centsToMoney(earnedCents).toFixed(2)} ${currency}`);
     if (includeExpenses) lines.push(`💸 ${t("expensesLabel")}: ${centsToMoney(expenseTotalCents).toFixed(2)} ${currency}`);
     lines.push("", `— ${t("appTitle")}`);
-    return lines.join("\n");
+    return { text: lines.join("\n"), period, rows, workDays, restDays, totalMinutes, earnedCents, expenseTotalCents, currency, includeExpenses, title, fullName };
+  }
+
+  function buildRecordsShareText(includeExpenses) {
+    return collectShareReport(includeExpenses)?.text || "";
+  }
+
+  function exportRecordsPDF(includeExpenses) {
+    const report = collectShareReport(includeExpenses);
+    if (!report) { showToast(t("noRecordsToShare")); return; }
+    const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    const detailRows = report.rows.map(row => `<tr><td>${escapeHtml(row.replace(/^[^ ]+\s/, ""))}</td></tr>`).join("");
+    const summary = `<p>სამუშაო დღეები: ${report.workDays} · დასვენების დღეები: ${report.restDays}</p><p>სულ ნამუშევარი: ${formatMinutesDuration(report.totalMinutes)}</p><p><strong>გამომუშავებული თანხა: ${(centsToMoney(report.earnedCents)).toFixed(2)} ${escapeHtml(report.currency)}</strong></p>${includeExpenses ? `<p>ხარჯები: ${centsToMoney(report.expenseTotalCents).toFixed(2)} ${escapeHtml(report.currency)}</p>` : ""}`;
+    const html = `<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(report.title)}</title><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1{font-size:20px}table{width:100%;border-collapse:collapse;margin:20px 0}td{padding:7px;border-bottom:1px solid #ddd}p{margin:8px 0}@media print{button{display:none}body{margin:12mm}}</style></head><body><button onclick="window.print()">PDF-ად შენახვა / ბეჭდვა</button><h1>${escapeHtml(report.title)}</h1><p>${escapeHtml(report.period.label)}</p>${includeExpenses && report.fullName ? `<p>${escapeHtml(report.fullName)}</p>` : ""}${summary}<table>${detailRows}</table><script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`;
+    const win = window.open("", "_blank");
+    if (!win) { showToast("PDF-ის ფანჯარა დაიბლოკა. დაუშვით ამომხტარი ფანჯარა."); return; }
+    win.document.open(); win.document.write(html); win.document.close();
   }
 
   async function shareRecordsText(text, title) {

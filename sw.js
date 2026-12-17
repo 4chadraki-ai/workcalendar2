@@ -1,5 +1,5 @@
 /* Service Worker — versioned app shell with network-first updates and offline fallback. */
-const CACHE_NAME = 'time-money-app-v1-5-7';
+const CACHE_NAME = 'time-money-app-v1-5-8';
 const REQUIRED_SHELL = ['./index.html', './manifest.webmanifest'];
 const OPTIONAL_ASSETS = ['./icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const scopedUrl = path => new URL(path, self.registration.scope).href;
