@@ -1,10 +1,42 @@
-workcalendar2/
-├── .github/
-│   └── workflows/
-│       └── test.yml
-├── csv-import-tests.js
-├── build.py
-├── index.html
-├── index.template.html
-├── source/
-└── ...
+name: Create test.yml
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build application
+        run: python build.py
+
+      - name: Run calculation tests
+        run: node calculation-tests.js
+
+      - name: Run dynamic tests
+        run: node dynamic-tests.js
+
+      - name: Run storage migration tests
+        run: node storage-migration-tests.js
+
+      - name: Run Google Drive tests
+        run: node google-drive-tests.js
