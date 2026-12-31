@@ -94,24 +94,30 @@
     en: {
       title: "What's new", ok: "Got it", history: "Version history",
       versions: [
+        ["2.0.0", ["The main Gross figure reflects the expense deduction setting.", "Gross details are collapsed by default.", "Simpler expense and tip icons in the calendar.", "Updated status and update-window texts."]],
+        ["1.5.23", ["Colored icons in Settings headings.", "The monthly goal has its own frame."]],
         ["1.5.22", ["Added a post-update summary of changes.", "Release notes from skipped versions are combined in one window.", "Added version history to Settings.", "The release-notes window is skipped for new users."]],
         ["1.5.21", ["Added optional manual full backups to Google Drive and restore of the latest backup.", "Drive authorization starts only when requested; the app remains usable offline."]],
         ["1.5.20", ["Updates preserve rates, multipliers, goals, tax settings and expense categories.", "IndexedDB takes priority over an outdated localStorage copy."]],
         ["1.5.19", ["Improved data recovery protection and read-only recovery mode.", "Failed saves roll back changes to protect stored data."]]
       ]
     },
-    pl: {
-      title: "Co nowego", ok: "Rozumiem", history: "Historia wersji",
+    ru: {
+      title: "Что нового", ok: "Понятно", history: "История версий",
       versions: [
-        ["1.5.22", ["Dodano podsumowanie zmian po aktualizacji.", "Informacje o pominiętych wersjach są łączone w jednym oknie.", "W Ustawieniach dodano historię wersji.", "Nowi użytkownicy nie zobaczą okna informacji o zmianach."]],
-        ["1.5.21", ["Dodano opcjonalne ręczne kopie zapasowe na Dysku Google i przywracanie ostatniej kopii.", "Autoryzacja Dysku uruchamia się tylko na żądanie; aplikacja działa offline."]],
-        ["1.5.20", ["Aktualizacje zachowują stawki, mnożniki, cele, podatki i kategorie wydatków.", "Dane IndexedDB mają pierwszeństwo przed nieaktualną kopią localStorage."]],
-        ["1.5.19", ["Ulepszono ochronę odzyskiwania danych i tryb tylko do odczytu.", "Nieudane zapisy cofają zmiany, aby chronić dane."]]
+        ["2.0.0", ["Основной Gross учитывает вычет расходов, если он включён.", "Подробности Gross по умолчанию свёрнуты.", "Упрощены значки расходов и чаевых в календаре.", "Обновлены тексты статуса и окна обновления."]],
+        ["1.5.23", ["В меню настроек добавлены цветные значки.", "Месячная цель вынесена в отдельную рамку."]],
+        ["1.5.22", ["Добавлена сводка изменений после обновления.", "Заметки пропущенных версий объединяются в одном окне.", "В настройках появилась история версий.", "Новые пользователи не видят окно изменений."]],
+        ["1.5.21", ["Добавлены ручные резервные копии в Google Drive и восстановление последней копии.", "Авторизация Drive запускается только по запросу; приложение работает офлайн."]],
+        ["1.5.20", ["Обновления сохраняют ставки, коэффициенты, цели, налоги и категории расходов.", "Данные IndexedDB имеют приоритет над устаревшей копией localStorage."]],
+        ["1.5.19", ["Улучшены защита восстановления данных и режим только для чтения.", "При ошибке сохранения изменения отменяются."]]
       ]
     },
     de: {
       title: "Was ist neu?", ok: "Verstanden", history: "Versionsverlauf",
       versions: [
+        ["2.0.0", ["Der Brutto-Wert berücksichtigt die Einstellung zum Ausgabenabzug.", "Brutto-Details sind standardmäßig eingeklappt.", "Einfachere Symbole für Ausgaben und Trinkgeld im Kalender.", "Status- und Update-Texte aktualisiert."]],
+        ["1.5.23", ["Farbige Symbole in den Einstellungen.", "Das Monatsziel hat einen eigenen Rahmen."]],
         ["1.5.22", ["Eine Zusammenfassung der Änderungen nach Updates wurde hinzugefügt.", "Versionshinweise übersprungener Versionen werden in einem Fenster zusammengefasst.", "Der Versionsverlauf ist jetzt in den Einstellungen verfügbar.", "Neue Nutzer sehen das Änderungsfenster nicht."]],
         ["1.5.21", ["Optionale manuelle vollständige Backups auf Google Drive und Wiederherstellung des letzten Backups hinzugefügt.", "Die Drive-Autorisierung startet nur auf Anfrage; die App bleibt offline nutzbar."]],
         ["1.5.20", ["Updates bewahren Tarife, Multiplikatoren, Ziele, Steuereinstellungen und Ausgabenkategorien.", "IndexedDB hat Vorrang vor veralteten localStorage-Kopien."]],
@@ -121,6 +127,8 @@
     el: {
       title: "Τι νέο υπάρχει", ok: "Εντάξει", history: "Ιστορικό εκδόσεων",
       versions: [
+        ["2.0.0", ["Το κύριο Gross λαμβάνει υπόψη τη ρύθμιση αφαίρεσης εξόδων.", "Οι λεπτομέρειες Gross είναι αρχικά κλειστές.", "Απλούστερα εικονίδια εξόδων και φιλοδωρημάτων στο ημερολόγιο.", "Ενημερώθηκαν τα κείμενα κατάστασης και ενημέρωσης."]],
+        ["1.5.23", ["Χρωματιστά εικονίδια στις Ρυθμίσεις.", "Ο μηνιαίος στόχος έχει δικό του πλαίσιο."]],
         ["1.5.22", ["Προστέθηκε σύνοψη αλλαγών μετά την ενημέρωση.", "Οι σημειώσεις εκδόσεων που παραλείφθηκαν εμφανίζονται μαζί σε ένα παράθυρο.", "Προστέθηκε ιστορικό εκδόσεων στις Ρυθμίσεις.", "Οι νέοι χρήστες δεν βλέπουν το παράθυρο αλλαγών."]],
         ["1.5.21", ["Προστέθηκαν προαιρετικά χειροκίνητα πλήρη αντίγραφα ασφαλείας στο Google Drive και επαναφορά του τελευταίου αντιγράφου.", "Η εξουσιοδότηση Drive ξεκινά μόνο κατόπιν αιτήματος· η εφαρμογή λειτουργεί και εκτός σύνδεσης."]],
         ["1.5.20", ["Οι ενημερώσεις διατηρούν τιμές, συντελεστές, στόχους, φόρους και κατηγορίες εξόδων.", "Το IndexedDB έχει προτεραιότητα έναντι παλιού αντιγράφου localStorage."]],

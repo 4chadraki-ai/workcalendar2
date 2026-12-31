@@ -1800,7 +1800,9 @@
     const file = event.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = e => {
+    reader.onload = async e => {
+      const imported = {};
+      const num = v => (v === undefined || String(v).trim() === "") ? 0 : Number(v);
       try {
         const content = e.target.result.replace(/^\uFEFF/, "").trim();
         if (content.startsWith("<")) {
@@ -1811,17 +1813,17 @@
             if (tds.length < 11) return;
             const dateKey = tds[0];
             if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
-            entries[dateKey] = {
+            imported[dateKey] = {
               type: parseShiftTypeFromAnyLang(tds[1]),
               start: tds[2],
               end: tds[3],
-              breakMin: parseInt(tds[4]) || 0,
-              rate: parseFloat(tds[5]) || 0,
-              tip: parseFloat(tds[6]) || 0,
-              expense: parseFloat(tds[7]) || 0,
-              hours: parseFloat(tds[8]) || 0,
-              overtime: parseFloat(tds[9]) || 0,
-              earn: parseFloat(tds[10]) || 0,
+              breakMin: num(tds[4]),
+              rate: num(tds[5]),
+              tip: num(tds[6]),
+              expense: num(tds[7]),
+              hours: num(tds[8]),
+              overtime: num(tds[9]),
+              earn: num(tds[10]),
               note: tds[12] || "",
               expenseName: tds[13] || "",
               currency: tds[11] || settings.currency,
@@ -1862,23 +1864,51 @@
             const type = parseShiftTypeFromAnyLang(parts[1]);
             const start = parts[2];
             const end = parts[3];
-            const breakMin = parseInt(parts[4]) || 0;
-            const rate = parseFloat(parts[5]) || 0;
-            const tip = parts.length >= 13 ? (parseFloat(parts[6]) || 0) : 0;
-            const expense = parts.length >= 13 ? (parseFloat(parts[7]) || 0) : 0;
-            const hours = parseFloat(parts[parts.length >= 13 ? 8 : 6]) || 0;
-            const overtime = parseFloat(parts[parts.length >= 13 ? 9 : 7]) || 0;
-            const earn = parseFloat(parts[parts.length >= 13 ? 10 : 8]) || 0;
+            const breakMin = num(parts[4]);
+            const rate = num(parts[5]);
+            const tip = parts.length >= 13 ? (num(parts[6])) : 0;
+            const expense = parts.length >= 13 ? (num(parts[7])) : 0;
+            const hours = num(parts[parts.length >= 13 ? 8 : 6]);
+            const overtime = num(parts[parts.length >= 13 ? 9 : 7]);
+            const earn = num(parts[parts.length >= 13 ? 10 : 8]);
             const noteIdx = parts.length >= 13 ? 12 : 10;
             const note = parts[noteIdx] || "";
             const expenseName = parts.length >= 14 ? (parts[13] || "") : "";
 
             if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
-              entries[dateKey] = { type, start, end, breakMin, rate, tip, expense, expenseName, hours, overtime, earn, note, employerId: settings.activeEmployerId, calcRules: employerRules(getActiveEmployer()) };
+              imported[dateKey] = { type, start, end, breakMin, rate, tip, expense, expenseName, hours, overtime, earn, note, employerId: settings.activeEmployerId, calcRules: employerRules(getActiveEmployer()) };
             }
           }
         }
-        persistAppData("wc_entries_v6", entries);
+        const rows = Object.entries(imported);
+        const valid = rows.length && rows.every(([key, x]) => {
+          const [y, m, d] = key.split("-").map(Number);
+          const date = new Date(y, m - 1, d);
+          return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d
+            && [x.breakMin, x.rate, x.tip, x.expense, x.hours].every(n => Number.isFinite(n) && n >= 0)
+            && x.breakMin <= 1440 && x.hours <= 24 && Math.round((x.hours % 1) * 100) <= 59
+            && [x.overtime, x.earn].every(Number.isFinite)
+            && (x.currency === undefined || ["€", "$", "zł", "₾"].includes(x.currency));
+        });
+        if (!valid) throw new Error("Invalid CSV data");
+        const replaced = rows.filter(([key]) => entries[key]).length;
+        const question = {
+          ka: "არსებული დღეები შეიცვლება", en: "Existing days to be replaced",
+          ru: "Будут заменены существующие дни", de: "Vorhandene Tage werden ersetzt",
+          el: "Υπάρχουσες ημέρες που θα αντικατασταθούν"
+        };
+        if (replaced && !confirm(`${question[getActiveLang()] || question.en}: ${replaced}. OK?`)) return;
+        const previous = entries;
+        const next = { ...entries, ...imported };
+        try {
+          await persistAppData("wc_entries_v6", next);
+        } catch (err) {
+          entries = previous;
+          console.warn("CSV restore was not saved", err);
+          showToast("Save Error");
+          return;
+        }
+        entries = next;
         renderCalendar();
         showToast(t("csvRestoredToast"));
       } catch {
