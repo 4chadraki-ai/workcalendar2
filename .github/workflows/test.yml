@@ -1,0 +1,10 @@
+workcalendar2/
+├── .github/
+│   └── workflows/
+│       └── test.yml
+├── csv-import-tests.js
+├── build.py
+├── index.html
+├── index.template.html
+├── source/
+└── ...
