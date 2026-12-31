@@ -1,7 +1,7 @@
 /* Service Worker — versioned app shell with network-first updates and offline fallback. */
 const CACHE_NAME = 'time-money-app-v2-0-0';
 const REQUIRED_SHELL = ['./index.html', './manifest.webmanifest'];
-const OPTIONAL_ASSETS = ['./icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const OPTIONAL_ASSETS = ['./icon-192.png', './icon-512.png', './apple-touch-icon.png', './privacy.html'];
 const scopedUrl = path => new URL(path, self.registration.scope).href;
 
 self.addEventListener('install', event => {
@@ -60,11 +60,11 @@ self.addEventListener('fetch', event => {
       try {
         const response = await fetch(request, { cache: 'no-store' });
         if (response && response.ok) {
-          await cache.put(indexUrl, response.clone());
+          await cache.put(request, response.clone());
           return response;
         }
       } catch (_) { /* Offline fallback below. */ }
-      return (await cache.match(indexUrl)) || Response.error();
+      return (await cache.match(request)) || (await cache.match(indexUrl)) || Response.error();
     })());
     return;
   }
