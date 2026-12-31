@@ -1458,7 +1458,9 @@
   }
 
   .modal-card {
-    background: var(--surface);
+    /* მოდალის შიდა ბარათი ყოველთვის გაუმჭვირვალე უნდა იყოს */
+    background-color: var(--surface, #ffffff) !important;
+    opacity: 1;
     width: 100%;
     max-width: 430px;
     border-radius: 18px;
